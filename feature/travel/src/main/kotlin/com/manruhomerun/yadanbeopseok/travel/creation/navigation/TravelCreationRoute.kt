@@ -49,7 +49,6 @@ import com.manruhomerun.yadanbeopseok.designsystem.theme.yadanBackwardTransition
 import com.manruhomerun.yadanbeopseok.designsystem.theme.yadanEmphasizedTransition
 import com.manruhomerun.yadanbeopseok.designsystem.theme.yadanFadeTransition
 import com.manruhomerun.yadanbeopseok.designsystem.theme.yadanForwardTransition
-import com.manruhomerun.yadanbeopseok.model.KboTeam
 import com.manruhomerun.yadanbeopseok.navigation.Navigator
 import com.manruhomerun.yadanbeopseok.navigation.route.HomeNavKey
 import com.manruhomerun.yadanbeopseok.navigation.route.TravelSpotDetailNavKey
@@ -163,6 +162,7 @@ private fun TravelCreationContent(
     }
 
     val selectedGame = uiState.selectedGame
+    val hasStartSelection = uiState.region != null
     val generatedCourse = uiState.generatedCourse
 
     val generatedTravelSpotCount = generatedCourse
@@ -173,7 +173,7 @@ private fun TravelCreationContent(
     val selectedStartDate = uiState.startDate
     val selectedEndDate = uiState.endDate
     val isGeneratedCourseReady = generatedCourse != null &&
-        selectedGame != null &&
+        hasStartSelection &&
         selectedStartDate != null &&
         selectedEndDate != null
     val isGenerationPresentationPending =
@@ -256,11 +256,7 @@ private fun TravelCreationContent(
     }
 
     LaunchedEffect(directGameId, viewModel) {
-        if (directGameId == null) {
-            viewModel.initializeGameSelection(KboTeam.DOOSAN)
-        } else {
-            viewModel.initializeSelectedGame(directGameId)
-        }
+        if (directGameId != null) viewModel.initializeSelectedGame(directGameId)
     }
 
     LaunchedEffect(currentStep, viewModel) {
@@ -300,7 +296,7 @@ private fun TravelCreationContent(
     LaunchedEffect(viewModel, navigator) {
         viewModel.events.collect { event ->
             when (event) {
-                TravelCreationEvent.GameSelected -> {
+                TravelCreationEvent.StartSelected -> {
                     currentStep = TravelCreationStep.COMPANION_CONDITION
                 }
 
@@ -421,7 +417,7 @@ private fun TravelCreationContent(
 
                 TravelCreationPage.GENERATING -> {
                     TravelCourseGeneratingScreen(
-                        regionName = selectedGame?.stadium?.region?.displayName.orEmpty(),
+                        regionName = uiState.region?.displayName.orEmpty(),
                         generationAttemptId = generationAttemptId,
                         isGeneratedCourseReady = isGeneratedCourseReady,
                         onPresentationFinished = {
@@ -439,7 +435,7 @@ private fun TravelCreationContent(
                     val startDate = selectedStartDate
                     val endDate = selectedEndDate
 
-                    if (course == null || game == null || startDate == null || endDate == null) {
+                    if (course == null || !hasStartSelection || startDate == null || endDate == null) {
                         return@AnimatedContent
                     }
 
@@ -485,6 +481,8 @@ private fun TravelCreationContent(
                         uiState = gameSelectionUiState,
                         onCloseClick = ::closeCreation,
                         onTeamSelected = viewModel::selectScheduleTeam,
+                        onModeSelected = viewModel::selectStartSelectionMode,
+                        onStadiumSelected = viewModel::selectStadium,
                         onGameSelected = viewModel::selectGameSummary,
                         onNextClick = viewModel::confirmSelectedGame,
                         onRetryClick = viewModel::retryGameSchedule,
@@ -495,7 +493,7 @@ private fun TravelCreationContent(
                 TravelCreationPage.COMPANION_CONDITION -> {
                     TravelCompanionConditionScreen(
                         selectedConditions = uiState.selectedCompanionConditions,
-                        isNextEnabled = selectedGame != null && !isDirectGameLoading,
+                        isNextEnabled = hasStartSelection && !isDirectGameLoading,
                         onConditionClick = viewModel::toggleCompanionCondition,
                         onBackClick = ::navigateBackWithinCreation,
                         onNextClick = {
@@ -534,9 +532,10 @@ private fun TravelCreationContent(
                 }
 
                 TravelCreationPage.DATE_SELECTION -> {
-                    if (selectedGame != null) {
+                    if (hasStartSelection) {
                         TravelDateSelectionScreen(
                             selectedGame = selectedGame,
+                            currentDate = currentDate,
                             startDate = selectedStartDate,
                             endDate = selectedEndDate,
                             onDateRangeSelected = viewModel::selectDateRange,

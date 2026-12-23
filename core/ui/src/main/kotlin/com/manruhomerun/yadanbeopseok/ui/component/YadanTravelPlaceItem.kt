@@ -116,6 +116,7 @@ fun YadanTravelPlaceItem(
     mode: YadanTravelPlaceItemMode = YadanTravelPlaceItemMode.VIEW,
     displayOrder: Int = place.order,
     supportingText: String? = null,
+    categoryText: String = place.spot.category.displayName,
     isFixed: Boolean = place.spot.category == TravelSpotCategory.STADIUM,
     onVerifyClick: (() -> Unit)? = null,
     onRemoveClick: (() -> Unit)? = null,
@@ -168,6 +169,7 @@ fun YadanTravelPlaceItem(
                     place = place,
                     isVerified = isVerified,
                     supportingText = supportingText,
+                    categoryText = categoryText,
                     mode = mode,
                     isFixed = isFixed,
                     onClick = onClick,
@@ -307,7 +309,7 @@ private fun YadanTravelTimelineIndicator(
                     isGame -> {
                         Icon(
                             imageVector = Icons.Default.SportsBaseball,
-                            contentDescription = "야구 경기",
+                            contentDescription = "야구장",
                             modifier = Modifier.size(markerIconSize),
                         )
                     }
@@ -423,6 +425,7 @@ private fun YadanTravelPlaceCard(
     place: TravelPlace,
     isVerified: Boolean,
     supportingText: String?,
+    categoryText: String,
     mode: YadanTravelPlaceItemMode,
     isFixed: Boolean,
     onClick: (() -> Unit)?,
@@ -503,7 +506,7 @@ private fun YadanTravelPlaceCard(
                 )
 
                 YadanCategoryBadge(
-                    text = place.spot.category.displayName,
+                    text = categoryText,
                     style = place.spot.category.badgeStyle(),
                 )
 

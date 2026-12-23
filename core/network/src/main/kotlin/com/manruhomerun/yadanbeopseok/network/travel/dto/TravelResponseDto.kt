@@ -87,7 +87,8 @@ data class TravelDetailResponseDto(
  */
 @Serializable
 data class TravelCourseBaseballGameResponseDto(
-    val id: Long,
+    val id: Long? = null,
+    val stadiumId: Long? = null,
     val day: Int,
     val baseballGameAfterIdx: Int,
 )

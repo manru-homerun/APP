@@ -100,7 +100,7 @@ class TravelRecordDetailViewModel @Inject constructor(
         detailLoadJob = viewModelScope.launch {
             try {
                 val travel = travelRepository.getTravel(travelId)
-                val baseballGame = baseballRepository.getGame(gameId = travel.baseballGame.id)
+                val baseballGame = travel.baseballGame.id?.let { gameId -> baseballRepository.getGame(gameId) }
 
                 val shouldLoadSticker = travel.verifiedSpotsCount >= STICKER_REQUIRED_VERIFIED_SPOT_COUNT
 

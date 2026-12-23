@@ -102,7 +102,7 @@ class TravelCourseEditViewModel @Inject constructor(
     fun initializeNewTravel(
         params: CreateTravelParams,
         suggestionParams: SuggestTravelSpotsParams,
-        baseballGame: BaseballGame,
+        baseballGame: BaseballGame?,
     ) {
         val isAlreadyInitialized =
             currentTravelId == null &&
@@ -606,7 +606,7 @@ class TravelCourseEditViewModel @Inject constructor(
                     return@launch
                 }
 
-                val baseballGame = baseballRepository.getGame(travel.baseballGame.id)
+                val baseballGame = travel.baseballGame.id?.let { gameId -> baseballRepository.getGame(gameId) }
                 val companionCount = (travel.friends.size - 1).coerceAtLeast(0)
                 val course = travel.toTravelCourse()
 

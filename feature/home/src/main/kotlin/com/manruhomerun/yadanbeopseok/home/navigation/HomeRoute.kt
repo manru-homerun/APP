@@ -25,7 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manruhomerun.yadanbeopseok.home.screen.HomeScreen
 import com.manruhomerun.yadanbeopseok.home.viewmodel.HomeViewModel
 import com.manruhomerun.yadanbeopseok.navigation.Navigator
-import com.manruhomerun.yadanbeopseok.navigation.route.GameScheduleNavKey
+import com.manruhomerun.yadanbeopseok.navigation.route.TravelCreationNavKey
 import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
@@ -111,8 +111,8 @@ fun HomeRoute(
             currentDate = currentDate,
             onNotificationClick = onNotificationClick,
             onTravelClick = onTravelClick,
-            onGameScheduleClick = {
-                navigator.navigateToTopLevel(GameScheduleNavKey())
+            onCreateTravelClick = {
+                navigator.navigate(TravelCreationNavKey())
             },
             onRegionSelected = viewModel::selectRegion,
             onCategorySelected = viewModel::selectCategory,

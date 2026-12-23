@@ -1,5 +1,6 @@
 package com.manruhomerun.yadanbeopseok.data.repository
 
+import com.manruhomerun.yadanbeopseok.model.KboStadium
 import com.manruhomerun.yadanbeopseok.model.Region
 import com.manruhomerun.yadanbeopseok.model.Travel
 import com.manruhomerun.yadanbeopseok.model.TravelCompanionCondition
@@ -81,7 +82,8 @@ interface TravelRepository {
  *
  * @property startDate 여행 시작일
  * @property endDate 여행 종료일
- * @property baseballGameId 선택한 야구 경기 ID
+ * @property baseballGameId 선택한 야구 경기 ID. 경기장을 선택했다면 null
+ * @property stadium 경기 없이 선택한 구장. 경기를 선택했다면 null
  * @property region 여행 지역
  * @property friendIds 동행하는 사용자의 UUID 목록
  * @property companionConditions AI 코스 생성에 반영할 동행 조건 목록
@@ -91,7 +93,8 @@ interface TravelRepository {
 data class GenerateTravelCourseParams(
     val startDate: LocalDate,
     val endDate: LocalDate,
-    val baseballGameId: String,
+    val baseballGameId: String?,
+    val stadium: KboStadium?,
     val region: Region,
     val friendIds: List<String>,
     val companionConditions: List<TravelCompanionCondition>,

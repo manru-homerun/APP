@@ -66,6 +66,7 @@ import com.manruhomerun.yadanbeopseok.model.TravelPlace
 import com.manruhomerun.yadanbeopseok.model.TravelSpot
 import com.manruhomerun.yadanbeopseok.model.TravelSpotCategory
 import com.manruhomerun.yadanbeopseok.model.TravelStatus
+import com.manruhomerun.yadanbeopseok.travel.util.categoryTextOf
 import com.manruhomerun.yadanbeopseok.travel.util.toDisplayDay
 import com.manruhomerun.yadanbeopseok.travel.util.toTravelDateRangeText
 import com.manruhomerun.yadanbeopseok.travel.util.toTravelDayDateText
@@ -83,7 +84,7 @@ import kotlinx.datetime.LocalDateTime
 @Composable
 fun TravelShareScreen(
     travel: Travel,
-    baseballGame: BaseballGame,
+    baseballGame: BaseballGame?,
     onBackClick: () -> Unit,
     onSaveImageClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -244,10 +245,12 @@ private fun PreviewDivider() {
 @Composable
 private fun TravelSharePoster(
     travel: Travel,
-    baseballGame: BaseballGame,
+    baseballGame: BaseballGame?,
     displayDays: List<TravelDay>,
     modifier: Modifier = Modifier,
 ) {
+    val isStadiumTravel = travel.baseballGame.stadium != null
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -259,8 +262,9 @@ private fun TravelSharePoster(
         Column {
             TravelSharePosterHeader(
                 title = travel.displayTitle(),
-                homeTeam = baseballGame.homeTeam,
-                awayTeam = baseballGame.awayTeam,
+                placeText = baseballGame?.let { game -> "${game.homeTeam.displayName}  VS  ${game.awayTeam.displayName}" }
+                    ?: travel.baseballGame.stadium?.displayName.orEmpty(),
+                ticketText = if (isStadiumTravel) "야구 여행 티켓" else "직관 여행 티켓",
                 dateText = travel.startDate.toTravelDateRangeText(travel.endDate),
                 durationText = travel.durationText(),
             )
@@ -276,11 +280,12 @@ private fun TravelSharePoster(
                     TravelShareDaySection(
                         day = day,
                         dateText = travel.startDate.toTravelDayDateText(day.day),
+                        categoryTextOf = travel.baseballGame::categoryTextOf,
                     )
                 }
             }
 
-            TravelSharePosterFooter()
+            TravelSharePosterFooter(isStadiumTravel)
         }
     }
 }
@@ -291,8 +296,8 @@ private fun TravelSharePoster(
 @Composable
 private fun TravelSharePosterHeader(
     title: String,
-    homeTeam: KboTeam,
-    awayTeam: KboTeam,
+    placeText: String,
+    ticketText: String,
     dateText: String,
     durationText: String,
 ) {
@@ -345,7 +350,7 @@ private fun TravelSharePosterHeader(
                     color = YadanOnPrimary.copy(alpha = 0.18f),
                 ) {
                     Text(
-                        text = "직관 여행 티켓",
+                        text = ticketText,
                         modifier = Modifier.padding(
                             horizontal = 9.dp,
                             vertical = 5.dp,
@@ -381,7 +386,7 @@ private fun TravelSharePosterHeader(
                     ),
                 ) {
                     Text(
-                        text = "${homeTeam.displayName}  VS  ${awayTeam.displayName}",
+                        text = placeText,
                         modifier = Modifier.padding(
                             horizontal = 9.dp,
                             vertical = 6.dp,
@@ -413,6 +418,7 @@ private fun TravelSharePosterHeader(
 private fun TravelShareDaySection(
     day: TravelDay,
     dateText: String,
+    categoryTextOf: (TravelPlace) -> String,
 ) {
     val orderedPlaces = day.places.sortedBy { place -> place.order }
 
@@ -471,6 +477,7 @@ private fun TravelShareDaySection(
                     place = place,
                     placeNumber = placeNumber,
                     isBaseballGame = isBaseballGame,
+                    categoryText = categoryTextOf(place),
                 )
             }
         }
@@ -485,6 +492,7 @@ private fun TravelShareTimelineRow(
     place: TravelPlace,
     placeNumber: Int,
     isBaseballGame: Boolean,
+    categoryText: String,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -540,7 +548,7 @@ private fun TravelShareTimelineRow(
                 color = YadanTextPrimary,
             ) {
                 Text(
-                    text = "직관",
+                    text = categoryText,
                     modifier = Modifier.padding(
                         horizontal = 7.dp,
                         vertical = 3.dp,
@@ -557,7 +565,7 @@ private fun TravelShareTimelineRow(
  * 이미지 하단에 서비스 출처를 표시합니다.
  */
 @Composable
-private fun TravelSharePosterFooter() {
+private fun TravelSharePosterFooter(isStadiumTravel: Boolean) {
     Column {
         HorizontalDivider(color = YadanOutline)
 
@@ -581,7 +589,7 @@ private fun TravelSharePosterFooter() {
             Spacer(modifier = Modifier.width(6.dp))
 
             Text(
-                text = "야단법석에서 함께 직관 여행을 떠나요",
+                text = if (isStadiumTravel) "야단법석에서 함께 야구 여행을 떠나요" else "야단법석에서 함께 직관 여행을 떠나요",
                 style = YadanTypography.labelSmall,
                 color = YadanTextMuted,
             )

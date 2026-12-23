@@ -26,6 +26,10 @@ data class TravelDetailUiState(
     /** 사용자에게 안내할 오류 메시지입니다. */
     val errorMessage: String? = null,
 ) {
+    /** 여행 일정과 경기 또는 구장 정보를 표시할 수 있는 상태입니다. */
+    val hasContent: Boolean
+        get() = travel != null && (baseballGame != null || travel.baseballGame.stadium != null)
+
     /** 여행에 포함된 일차 번호 목록입니다. */
     val dayNumbers: List<Int>
         get() = travel?.days?.map { travelDay -> travelDay.day }.orEmpty()

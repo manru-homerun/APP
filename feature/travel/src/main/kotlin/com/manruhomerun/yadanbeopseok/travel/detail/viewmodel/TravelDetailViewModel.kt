@@ -57,8 +57,7 @@ class TravelDetailViewModel @Inject constructor(
         val currentState = _uiState.value
         val isAlreadyLoaded =
             currentTravelId == normalizedTravelId &&
-                currentState.travel != null &&
-                currentState.baseballGame != null
+                currentState.hasContent
 
         if (isAlreadyLoaded) return
 
@@ -142,7 +141,7 @@ class TravelDetailViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             try {
                 val travel = travelRepository.getTravel(travelId)
-                val baseballGame = baseballRepository.getGame(travel.baseballGame.id)
+                val baseballGame = travel.baseballGame.id?.let { gameId -> baseballRepository.getGame(gameId) }
                 val currentSelectedDay = _uiState.value.selectedDay
                 val selectedDay = currentSelectedDay?.takeIf { day ->
                     travel.days.any { travelDay -> travelDay.day == day }

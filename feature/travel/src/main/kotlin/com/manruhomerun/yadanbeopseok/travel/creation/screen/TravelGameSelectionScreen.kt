@@ -29,14 +29,16 @@ import com.manruhomerun.yadanbeopseok.designsystem.theme.YadanTypography
 import com.manruhomerun.yadanbeopseok.designsystem.theme.YadanbeopseokTheme
 import com.manruhomerun.yadanbeopseok.model.BaseballGameSummary
 import com.manruhomerun.yadanbeopseok.model.BaseballStadiumSummary
+import com.manruhomerun.yadanbeopseok.model.KboStadium
 import com.manruhomerun.yadanbeopseok.model.KboTeam
 import com.manruhomerun.yadanbeopseok.travel.creation.viewmodel.TravelGameSelectionUiState
+import com.manruhomerun.yadanbeopseok.travel.creation.viewmodel.TravelStartSelectionMode
 import com.manruhomerun.yadanbeopseok.ui.component.YadanBaseballTeamFilter
 import com.manruhomerun.yadanbeopseok.ui.component.YadanGameSelectionCard
 import kotlinx.datetime.LocalDateTime
 
 /**
- * B·01 여행 만들기의 경기 선택 화면입니다.
+ * B·01 여행 만들기의 경기장·경기 선택 화면입니다.
  *
  * 선택한 구단의 요청일 기준 최대 2주 경기 일정을 보여주고,
  * 한 경기를 선택해 다음 단계로 이동할 수 있도록 합니다.
@@ -46,18 +48,25 @@ fun TravelGameSelectionScreen(
     uiState: TravelGameSelectionUiState,
     onCloseClick: () -> Unit,
     onTeamSelected: (KboTeam) -> Unit,
+    onModeSelected: (TravelStartSelectionMode) -> Unit,
+    onStadiumSelected: (KboStadium) -> Unit,
     onGameSelected: (String) -> Unit,
     onNextClick: () -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isSelectionEnabled = !uiState.isGameDetailLoading
-    val isNextEnabled = uiState.selectedGame != null && !uiState.isScheduleLoading
+    val isStadiumMode = uiState.selectionMode == TravelStartSelectionMode.STADIUM
+    val isNextEnabled = uiState.isContinueEnabled || uiState.isGameDetailLoading
 
     TravelCreationScaffold(
         currentStep = TravelCreationStep.GAME_SELECTION,
-        title = "직관할 경기를 골라요",
-        description = "앞으로 2주간 응원 구단의 경기를 날짜순으로 보여드려요.",
+        title = if (isStadiumMode) "어느 경기장으로 떠날까요?" else "어떤 경기를 보러 갈까요?",
+        description = if (isStadiumMode) {
+            "경기가 없는 날에도 여행을 만들 수 있어요."
+        } else {
+            "앞으로 2주간의 경기를 날짜순으로 보여드려요."
+        },
         onNavigationClick = onCloseClick,
         modifier = modifier,
         bottomBar = {
@@ -83,6 +92,24 @@ fun TravelGameSelectionScreen(
             )
         },
     ) {
+        item(key = "selection_mode") {
+            TravelStartSelectionModeSwitch(
+                selectedMode = uiState.selectionMode,
+                onModeSelected = onModeSelected,
+                enabled = isSelectionEnabled,
+            )
+        }
+
+        if (isStadiumMode) {
+            item(key = "stadiums") {
+                TravelStadiumSelectionContent(
+                    selectedStadium = uiState.selectedStadium,
+                    onStadiumSelected = onStadiumSelected,
+                )
+            }
+            return@TravelCreationScaffold
+        }
+
         item(key = "team_filter") {
             YadanBaseballTeamFilter(
                 selectedTeam = uiState.selectedTeam,
@@ -249,12 +276,15 @@ private fun TravelGameSelectionScreenPreview() {
     YadanbeopseokTheme {
         TravelGameSelectionScreen(
             uiState = TravelGameSelectionUiState(
+                selectionMode = TravelStartSelectionMode.GAME,
                 selectedTeam = KboTeam.KIA,
                 games = previewTravelGames,
                 selectedGameId = "game-1",
             ),
             onCloseClick = {},
             onTeamSelected = {},
+            onModeSelected = {},
+            onStadiumSelected = {},
             onGameSelected = {},
             onNextClick = {},
             onRetryClick = {},
@@ -282,11 +312,14 @@ private fun TravelGameSelectionTeamFilterPreviewContent(team: KboTeam) {
     YadanbeopseokTheme {
         TravelGameSelectionScreen(
             uiState = TravelGameSelectionUiState(
+                selectionMode = TravelStartSelectionMode.GAME,
                 selectedTeam = team,
                 games = previewTravelGames.filter { it.homeTeam == team || it.awayTeam == team },
             ),
             onCloseClick = {},
             onTeamSelected = {},
+            onModeSelected = {},
+            onStadiumSelected = {},
             onGameSelected = {},
             onNextClick = {},
             onRetryClick = {},
@@ -305,11 +338,14 @@ private fun TravelGameSelectionLoadingPreview() {
     YadanbeopseokTheme {
         TravelGameSelectionScreen(
             uiState = TravelGameSelectionUiState(
+                selectionMode = TravelStartSelectionMode.GAME,
                 selectedTeam = KboTeam.NC,
                 isScheduleLoading = true,
             ),
             onCloseClick = {},
             onTeamSelected = {},
+            onModeSelected = {},
+            onStadiumSelected = {},
             onGameSelected = {},
             onNextClick = {},
             onRetryClick = {},
@@ -328,11 +364,14 @@ private fun TravelGameSelectionErrorPreview() {
     YadanbeopseokTheme {
         TravelGameSelectionScreen(
             uiState = TravelGameSelectionUiState(
+                selectionMode = TravelStartSelectionMode.GAME,
                 selectedTeam = KboTeam.NC,
                 errorMessage = "인터넷 연결을 확인한 후 다시 시도해주세요.",
             ),
             onCloseClick = {},
             onTeamSelected = {},
+            onModeSelected = {},
+            onStadiumSelected = {},
             onGameSelected = {},
             onNextClick = {},
             onRetryClick = {},

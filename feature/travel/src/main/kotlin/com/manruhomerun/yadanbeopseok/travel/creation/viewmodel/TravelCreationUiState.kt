@@ -1,6 +1,8 @@
 package com.manruhomerun.yadanbeopseok.travel.creation.viewmodel
 
 import com.manruhomerun.yadanbeopseok.model.BaseballGame
+import com.manruhomerun.yadanbeopseok.model.KboStadium
+import com.manruhomerun.yadanbeopseok.model.Region
 import com.manruhomerun.yadanbeopseok.model.TravelCompanionCondition
 import com.manruhomerun.yadanbeopseok.model.TravelCourse
 import com.manruhomerun.yadanbeopseok.model.TravelSpot
@@ -14,13 +16,16 @@ const val MAX_SELECTED_TRAVEL_SPOT_COUNT = 6
 /**
  * 여행 만들기 전체 화면에서 공유하는 입력 및 요청 상태입니다.
  *
- * 경기 선택부터 추천 코스 저장까지 화면 사이에서 유지해야 하는 값만 관리합니다.
+ * 경기장·경기 선택부터 추천 코스 저장까지 화면 사이에서 유지해야 하는 값만 관리합니다.
  * 각 화면에서 조회하는 경기, 친구, 테마 및 관광지 목록은 해당 화면 상태에서
  * 별도로 관리합니다.
  */
 data class TravelCreationUiState(
     /** B·01에서 선택한 경기의 상세 정보입니다. */
     val selectedGame: BaseballGame? = null,
+
+    /** 경기 없이 떠날 때 선택한 구장입니다. [selectedGame]과 동시에 존재하지 않습니다. */
+    val selectedStadium: KboStadium? = null,
 
     /** B·02에서 선택한 동행 조건 목록입니다. */
     val selectedCompanionConditions: Set<TravelCompanionCondition> = emptySet(),
@@ -54,4 +59,8 @@ data class TravelCreationUiState(
 
     /** 여행 생성 또는 저장 중 표시할 오류 메시지입니다. */
     val errorMessage: String? = null,
-)
+) {
+    /** 경기 또는 경기장으로 결정된 여행 지역입니다. */
+    val region: Region?
+        get() = selectedGame?.stadium?.region ?: selectedStadium?.region
+}

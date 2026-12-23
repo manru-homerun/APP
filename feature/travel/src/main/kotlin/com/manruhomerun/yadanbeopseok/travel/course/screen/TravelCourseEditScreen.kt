@@ -74,6 +74,7 @@ import com.manruhomerun.yadanbeopseok.model.TravelSpotCategory
 import com.manruhomerun.yadanbeopseok.travel.course.viewmodel.MAX_TRAVEL_PLACE_COUNT_PER_DAY
 import com.manruhomerun.yadanbeopseok.travel.course.viewmodel.TravelCourseEditUiState
 import com.manruhomerun.yadanbeopseok.travel.util.TravelCourseTimelineItem
+import com.manruhomerun.yadanbeopseok.travel.util.categoryTextOf
 import com.manruhomerun.yadanbeopseok.travel.util.toSchedulePlace
 import com.manruhomerun.yadanbeopseok.travel.util.toTimelineItems
 import com.manruhomerun.yadanbeopseok.travel.util.toTravelDateRangeText
@@ -228,7 +229,7 @@ private fun CourseEditContent(
     modifier: Modifier = Modifier,
 ) {
     val course = uiState.course ?: return
-    val game = uiState.baseballGame ?: return
+    val game = uiState.baseballGame
     val startDate = uiState.startDate ?: return
     val endDate = uiState.endDate ?: return
 
@@ -246,10 +247,10 @@ private fun CourseEditContent(
     val controlsEnabled = canEdit && draggingKey == null && requestedDay == null
     val scrollPadding = with(density) { tabsHeightPx.toDp() }
 
-    val gameTimeText = remember(game.gameDateTime) {
-        val time = game.gameDateTime.toJavaLocalDateTime()
-            .format(DateTimeFormatter.ofPattern("HH:mm"))
-        "$time 경기 시작"
+    val gameTimeText = remember(game?.gameDateTime) {
+        game?.gameDateTime?.toJavaLocalDateTime()
+            ?.format(DateTimeFormatter.ofPattern("HH:mm"))
+            ?.let { time -> "$time 경기 시작" }
     }
 
     val selectedDay by remember(rows, dayNumbers, listState) {
@@ -456,6 +457,7 @@ private fun CourseEditContent(
                             mode = YadanTravelPlaceItemMode.EDIT,
                             displayOrder = row.displayOrder,
                             supportingText = if (row.isGame) gameTimeText else null,
+                            categoryText = course.baseballGame.categoryTextOf(row.place),
                             isFixed = row.isGame,
                             onRemoveClick = if (row.isGame) {
                                 null
@@ -537,12 +539,12 @@ private sealed interface CourseEditRow {
 }
 
 /**
- * 실제 경기 정보를 공통 일정 카드에 표시하고, 경기 배치 인덱스에 삽입합니다.
+ * 경기 또는 구장 정보를 공통 일정 카드에 표시하고, 배치 인덱스에 삽입합니다.
  * 경기 표시용 TravelPlace는 화면에서만 사용하며 course.days에는 추가하지 않습니다.
  */
-private fun TravelCourse.toEditRows(game: BaseballGame): List<CourseEditRow> = buildList {
+private fun TravelCourse.toEditRows(game: BaseballGame?): List<CourseEditRow> = buildList {
 
-    val gamePlace = game.toSchedulePlace()
+    val gamePlace = baseballGame.toSchedulePlace(game) ?: return@buildList
 
     days.sortedBy { it.day }.forEach { travelDay ->
         val timelineItems = toTimelineItems(travelDay.day) ?: return@forEach
@@ -568,7 +570,7 @@ private fun TravelCourse.toEditRows(game: BaseballGame): List<CourseEditRow> = b
 
             add(
                 CourseEditRow.Stop(
-                    key = if (isGame) "game:${game.id}" else "spot:${place.spot.id}",
+                    key = if (isGame) "game" else "spot:${place.spot.id}",
                     day = travelDay.day,
                     place = place,
                     timelineIndex = index,

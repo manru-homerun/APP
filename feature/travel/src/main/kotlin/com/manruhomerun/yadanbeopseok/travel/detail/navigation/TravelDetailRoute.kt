@@ -99,7 +99,7 @@ fun TravelDetailRoute(
     val isEditing = editUiState.isExistingTravel
     val travel = uiState.travel
     val baseballGame = uiState.baseballGame
-    val canOpenShare = travel != null && baseballGame != null
+    val canOpenShare = uiState.hasContent
     val currentPage = when {
         isEditing -> TravelDetailPage.EDIT
         isShareVisible && canOpenShare -> TravelDetailPage.SHARE
@@ -258,7 +258,7 @@ fun TravelDetailRoute(
                 }
 
                 TravelDetailPage.SHARE -> {
-                    if (travel != null && baseballGame != null) {
+                    if (travel != null && canOpenShare) {
                         TravelShareScreen(
                             travel = travel,
                             baseballGame = baseballGame,

@@ -2,6 +2,8 @@ package com.manruhomerun.yadanbeopseok.ui.component
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,7 +42,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.manruhomerun.yadanbeopseok.designsystem.component.YadanStatusChip
 import com.manruhomerun.yadanbeopseok.designsystem.component.YadanStatusChipStyle
 import com.manruhomerun.yadanbeopseok.designsystem.theme.YadanBackground
@@ -50,6 +56,7 @@ import com.manruhomerun.yadanbeopseok.designsystem.theme.YadanSurface
 import com.manruhomerun.yadanbeopseok.designsystem.theme.YadanTextMuted
 import com.manruhomerun.yadanbeopseok.designsystem.theme.YadanTypography
 import com.manruhomerun.yadanbeopseok.designsystem.theme.YadanbeopseokTheme
+import com.manruhomerun.yadanbeopseok.model.KboStadium
 import com.manruhomerun.yadanbeopseok.model.KboTeam
 import com.manruhomerun.yadanbeopseok.model.Region
 import com.manruhomerun.yadanbeopseok.model.STICKER_REQUIRED_VERIFIED_SPOT_COUNT
@@ -89,21 +96,7 @@ object YadanTravelCardDefaults {
                     val headers = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
                     layout(constraints.maxWidth, headers.maxOf { it.height }) {}
                 }
-                Layout(content = {
-                    (listOf("\n") + travels.map { it.name }).forEach { title ->
-                        Text(
-                            text = title,
-                            modifier = Modifier.heightIn(min = TRAVEL_CARD_TITLE_MIN_HEIGHT),
-                            style = TRAVEL_CARD_TITLE_STYLE,
-                            minLines = 2,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }) { measurables, constraints ->
-                    val titles = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
-                    layout(constraints.maxWidth, titles.maxOf { it.height }) {}
-                }
+                YadanTravelCardTitle("")
                 Layout(content = {
                     YadanTravelDate("12.31(일)~12.31(일)")
                     travels.forEach { YadanTravelDate(it.dateText()) }
@@ -111,7 +104,13 @@ object YadanTravelCardDefaults {
                     val dates = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
                     layout(constraints.maxWidth, dates.maxOf { it.height }) {}
                 }
-                YadanTravelCardMatchup(widestTeam, widestTeam)
+                Layout(content = {
+                    YadanTravelCardMatchup(widestTeam, widestTeam)
+                    travels.mapNotNull { it.stadium }.distinct().forEach { YadanTravelCardStadium(it) }
+                }) { measurables, constraints ->
+                    val places = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+                    layout(constraints.maxWidth, places.maxOf { it.height }) {}
+                }
                 YadanTravelProgress(
                     verifiedPlaceCount = STICKER_REQUIRED_VERIFIED_SPOT_COUNT,
                     totalPlaceCount = STICKER_REQUIRED_VERIFIED_SPOT_COUNT,
@@ -129,9 +128,10 @@ object YadanTravelCardDefaults {
 }
 
 private val TRAVEL_CARD_CONTENT_PADDING = 16.dp
-private val TRAVEL_CARD_TITLE_MIN_HEIGHT = 56.dp
+private val TRAVEL_CARD_TITLE_HEIGHT = 36.sp
+private val TRAVEL_CARD_PLACE_HEIGHT = 46.dp
 private val TRAVEL_CARD_MINIMUM_GAP = 6.dp
-private val TRAVEL_CARD_TITLE_STYLE = YadanTypography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+private val TRAVEL_CARD_TITLE_STYLE = YadanTypography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold, lineHeight = 1.25.em)
 
 /**
  * 홈 화면에서 진행 중이거나 예정된 여행을 보여주는 카드입니다.
@@ -198,15 +198,7 @@ fun YadanTravelCard(
                     isLeader = travel.isLeader,
                 )
 
-                Text(
-                    text = travel.name,
-                    modifier = Modifier.heightIn(min = TRAVEL_CARD_TITLE_MIN_HEIGHT),
-                    style = TRAVEL_CARD_TITLE_STYLE,
-                    color = YadanOnPrimary,
-                    minLines = 2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                YadanTravelCardTitle(travel.name)
 
                 if (!isActive) {
                     YadanTravelDate(
@@ -214,7 +206,15 @@ fun YadanTravelCard(
                     )
                 }
 
-                YadanTravelCardMatchup(travel.homeTeam, travel.awayTeam)
+                val stadium = travel.stadium
+                val homeTeam = travel.homeTeam
+                val awayTeam = travel.awayTeam
+
+                if (stadium != null) {
+                    YadanTravelCardStadium(stadium)
+                } else if (homeTeam != null && awayTeam != null) {
+                    YadanTravelCardMatchup(homeTeam, awayTeam)
+                }
 
                 if (isActive) {
                     YadanTravelProgress(
@@ -288,7 +288,7 @@ private fun YadanTravelCardHeader(
 @Composable
 private fun YadanTravelCardMatchup(homeTeam: KboTeam, awayTeam: KboTeam) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = TRAVEL_CARD_PLACE_HEIGHT),
         shape = MaterialTheme.shapes.medium,
         color = Color.Black.copy(alpha = 0.16f),
         border = BorderStroke(1.5.dp, YadanOnPrimary.copy(alpha = 0.14f)),
@@ -298,7 +298,50 @@ private fun YadanTravelCardMatchup(homeTeam: KboTeam, awayTeam: KboTeam) {
             awayTeam = awayTeam,
             style = YadanGameMatchupStyle.ON_DARK,
             showHomeIndicator = false,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+        )
+    }
+}
+
+/** 제목 칸 높이는 유지하고, 긴 이름은 글자를 줄여 최대 두 줄로 표시합니다. */
+@Composable
+private fun YadanTravelCardTitle(name: String) {
+    val titleHeight = with(LocalDensity.current) { TRAVEL_CARD_TITLE_HEIGHT.toDp() }
+
+    Box(modifier = Modifier.fillMaxWidth().height(titleHeight), contentAlignment = Alignment.CenterStart) {
+        Text(
+            text = name,
+            style = TRAVEL_CARD_TITLE_STYLE,
+            color = YadanOnPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp, stepSize = 0.5.sp),
+        )
+    }
+}
+
+/** 경기 없이 떠나는 여행의 홈구단 로고와 구장 이름을 표시합니다. */
+@Composable
+private fun YadanTravelCardStadium(stadium: KboStadium) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = TRAVEL_CARD_PLACE_HEIGHT),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        stadium.homeTeams.forEach { team ->
+            Box(
+                modifier = Modifier.size(TRAVEL_CARD_PLACE_HEIGHT).background(YadanOnPrimary, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                YadanTeamLogo(team = team, contentDescription = null, size = 32.dp)
+            }
+        }
+
+        Text(
+            text = stadium.displayName,
+            modifier = Modifier.padding(start = 6.dp),
+            style = YadanTypography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+            color = YadanOnPrimary,
         )
     }
 }
@@ -315,14 +358,14 @@ private fun YadanTravelDate(
         Icon(
             imageVector = Icons.Default.DateRange,
             contentDescription = null,
-            modifier = Modifier.size(15.dp),
+            modifier = Modifier.size(17.dp),
             tint = YadanOnPrimary.copy(alpha = 0.82f),
         )
 
         Text(
             text = dateText,
             style =
-                YadanTypography.bodySmall.copy(
+                YadanTypography.bodyMedium.copy(
                     fontWeight = FontWeight.Bold,
                 ),
             color = YadanOnPrimary.copy(alpha = 0.88f),
@@ -513,6 +556,7 @@ private fun YadanTravelCardPreview() {
                 travel = activeTravel,
                 currentDate = LocalDate(2026, 5, 22),
                 onClick = {},
+                modifier = Modifier.height(YadanTravelCardDefaults.Height),
             )
 
             Text(
@@ -525,6 +569,7 @@ private fun YadanTravelCardPreview() {
                 travel = upcomingTravel,
                 currentDate = LocalDate(2026, 5, 20),
                 onClick = {},
+                modifier = Modifier.height(YadanTravelCardDefaults.Height),
             )
         }
     }

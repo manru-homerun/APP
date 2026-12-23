@@ -133,6 +133,7 @@ fun YadanGameSelectionCard(
     ) {
         YadanBaseballGameCardContent(
             game = game,
+            isLarge = true,
             dateTimeText = game.gameDateTime.toSelectionDateTimeText(),
             topTrailingContent = {
                 /*
@@ -156,6 +157,7 @@ fun YadanGameSelectionCard(
 private fun YadanBaseballGameCardContent(
     game: BaseballGameSummary,
     dateTimeText: String,
+    isLarge: Boolean = false,
     topTrailingContent: (@Composable () -> Unit)? = null,
     bottomTrailingContent: (@Composable () -> Unit)? = null,
 ) {
@@ -172,7 +174,7 @@ private fun YadanBaseballGameCardContent(
             Text(
                 text = dateTimeText,
                 modifier = Modifier.weight(1f),
-                style = YadanTypography.bodySmall.copy(
+                style = (if (isLarge) YadanTypography.titleSmall else YadanTypography.bodySmall).copy(
                     fontWeight = FontWeight.ExtraBold,
                 ),
                 color = YadanTextPrimary,
@@ -189,6 +191,7 @@ private fun YadanBaseballGameCardContent(
         YadanGameMatchup(
             homeTeam = game.homeTeam,
             awayTeam = game.awayTeam,
+            style = if (isLarge) YadanGameMatchupStyle.LARGE else YadanGameMatchupStyle.DEFAULT,
             modifier = Modifier.padding(
                 top = 12.dp,
                 bottom = 12.dp,
@@ -208,6 +211,7 @@ private fun YadanBaseballGameCardContent(
         ) {
             YadanGameVenue(
                 venueName = game.stadium.name,
+                isLarge = isLarge,
                 modifier = Modifier.weight(1f),
             )
 
@@ -225,6 +229,7 @@ private fun YadanBaseballGameCardContent(
 @Composable
 private fun YadanGameVenue(
     venueName: String,
+    isLarge: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -235,13 +240,13 @@ private fun YadanGameVenue(
         Icon(
             imageVector = Icons.Default.LocationOn,
             contentDescription = null,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(if (isLarge) 17.dp else 14.dp),
             tint = YadanPrimary,
         )
 
         Text(
             text = venueName,
-            style = YadanTypography.labelSmall.copy(
+            style = (if (isLarge) YadanTypography.bodyMedium else YadanTypography.labelSmall).copy(
                 fontWeight = FontWeight.Bold,
             ),
             color = YadanTextMuted,

@@ -169,7 +169,7 @@ private fun TravelRecordDetailContent(
     modifier: Modifier = Modifier,
 ) {
     val travel = checkNotNull(uiState.travel)
-    val baseballGame = checkNotNull(uiState.baseballGame)
+    val baseballGame = uiState.baseballGame
 
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
@@ -272,7 +272,7 @@ private fun TravelRecordStickerStatusBadge(
 @Composable
 private fun TravelRecordScheduleCard(
     travel: Travel,
-    baseballGame: BaseballGame,
+    baseballGame: BaseballGame?,
     modifier: Modifier = Modifier,
 ) {
     val travelDays = travel.days.sortedBy { travelDay ->
@@ -317,6 +317,14 @@ private fun TravelRecordScheduleCard(
                     travelBaseballGame = travel.baseballGame,
                     baseballGame = baseballGame,
                 )
+
+                if (timelineItems.isEmpty()) {
+                    Text(
+                        text = "등록된 일정이 없습니다.",
+                        style = YadanTypography.bodySmall,
+                        color = YadanTextSecondary,
+                    )
+                }
 
                 timelineItems.forEachIndexed { index, item ->
                     TravelRecordTimelineRow(
@@ -541,7 +549,7 @@ private fun TravelRecordStickerCard(
  */
 private fun TravelDay.toRecordTimelineItems(
     travelBaseballGame: TravelBaseballGame,
-    baseballGame: BaseballGame,
+    baseballGame: BaseballGame?,
 ): List<TravelRecordTimelineItem> {
     val timelineItems = places
         .sortedBy { place -> place.order }
@@ -561,8 +569,8 @@ private fun TravelDay.toRecordTimelineItems(
         timelineItems.add(
             index = gameIndex,
             element = TravelRecordTimelineItem(
-                name = baseballGame.stadium.name,
-                supportingText = "${baseballGame.toTimeText()} · 직관",
+                name = baseballGame?.stadium?.name ?: travelBaseballGame.stadium?.displayName.orEmpty(),
+                supportingText = baseballGame?.let { "${it.toTimeText()} · 직관" } ?: "야구장",
                 isBaseballGame = true,
                 isVerified = null,
             ),

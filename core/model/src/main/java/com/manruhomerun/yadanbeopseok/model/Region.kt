@@ -19,6 +19,14 @@ enum class Region(
     BUSAN("부산", "26000"),
     CHANGWON("창원", "48120");
 
+    /** 화면에 표시하는 짧은 지역 이름입니다. */
+    val shortName: String
+        get() = when (this) {
+            SEOUL -> "서울"
+            INCHEON -> "인천"
+            else -> displayName
+        }
+
     companion object {
         fun findByLegalDongCode(code: String): Region? =
             entries.firstOrNull { it.legalDongCode == code }

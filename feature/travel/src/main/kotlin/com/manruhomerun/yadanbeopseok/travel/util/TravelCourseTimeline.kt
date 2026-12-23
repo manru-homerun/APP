@@ -62,20 +62,39 @@ internal fun BaseballGame.toSchedulePlace(): TravelPlace = TravelPlace(
     order = 0,
 )
 
+/** 경기 여행은 경기의 구장을, 경기 없는 여행은 선택한 구장을 일정 카드용 장소로 변환합니다. */
+internal fun TravelBaseballGame.toSchedulePlace(game: BaseballGame?): TravelPlace? {
+    if (game != null) return game.toSchedulePlace()
+    val stadium = stadium ?: return null
+
+    return TravelPlace(
+        spot = TravelSpot(
+            id = "stadium-${stadium.serverId}",
+            name = stadium.displayName,
+            region = stadium.region,
+            category = TravelSpotCategory.STADIUM,
+        ),
+        order = 0,
+    )
+}
+
+/** 경기 없는 여행의 야구장에는 직관 대신 야구장으로 표시합니다. */
+internal fun TravelBaseballGame.categoryTextOf(place: TravelPlace): String =
+    if (stadium != null && place.spot.category == TravelSpotCategory.STADIUM) "야구장" else place.spot.category.displayName
+
 /**
  * 경기 배치 위치를 반영한 조회용 일정을 만듭니다.
  * 공통 UI가 order로 정렬하므로 경기 삽입 후 표시 순서를 다시 부여합니다.
  * 원본 일정은 변경하지 않으며 관광지의 인증 상태도 그대로 유지합니다.
  */
-internal fun TravelDay.toDisplayDay(baseballGame: TravelBaseballGame, game: BaseballGame): TravelDay {
-    val displayPlaces = toTimelineItems(baseballGame).mapIndexed { index, item ->
-        val place = when (item) {
+internal fun TravelDay.toDisplayDay(baseballGame: TravelBaseballGame, game: BaseballGame?): TravelDay {
+    val stadiumPlace = baseballGame.toSchedulePlace(game)
+    val displayPlaces = toTimelineItems(baseballGame).mapNotNull { item ->
+        when (item) {
             is TravelCourseTimelineItem.Place -> item.place
-            TravelCourseTimelineItem.BaseballGame -> game.toSchedulePlace()
+            TravelCourseTimelineItem.BaseballGame -> stadiumPlace
         }
-
-        place.copy(order = index + 1)
-    }
+    }.mapIndexed { index, place -> place.copy(order = index + 1) }
 
     return copy(places = displayPlaces)
 }

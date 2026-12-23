@@ -153,7 +153,7 @@ private fun TravelCreationHeader(
 internal enum class TravelCreationStep(
     val label: String,
 ) {
-    GAME_SELECTION("경기 선택"),
+    GAME_SELECTION("경기장·경기 선택"),
     COMPANION_CONDITION("동행 조건"),
     THEME_SELECTION("목적·스타일"),
     COMPANION_SELECTION("동행자"),

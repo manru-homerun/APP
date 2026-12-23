@@ -3,6 +3,7 @@ package com.manruhomerun.yadanbeopseok.data.mapper
 import com.manruhomerun.yadanbeopseok.common.InvalidResponseException
 import com.manruhomerun.yadanbeopseok.data.repository.CreateTravelParams
 import com.manruhomerun.yadanbeopseok.data.repository.GenerateTravelCourseParams
+import com.manruhomerun.yadanbeopseok.model.KboStadium
 import com.manruhomerun.yadanbeopseok.model.KboTeam
 import com.manruhomerun.yadanbeopseok.model.Region
 import com.manruhomerun.yadanbeopseok.model.Travel
@@ -19,6 +20,7 @@ import com.manruhomerun.yadanbeopseok.model.TravelTheme
 import com.manruhomerun.yadanbeopseok.model.TravelVerificationResult
 import com.manruhomerun.yadanbeopseok.network.travel.dto.TravelBaseballGameRequestDto
 import com.manruhomerun.yadanbeopseok.network.travel.dto.TravelCourseAlignRequestDto
+import com.manruhomerun.yadanbeopseok.network.travel.dto.TravelCourseBaseballGameResponseDto
 import com.manruhomerun.yadanbeopseok.network.travel.dto.TravelCourseGenerateRequestDto
 import com.manruhomerun.yadanbeopseok.network.travel.dto.TravelCourseResponseDto
 import com.manruhomerun.yadanbeopseok.network.travel.dto.TravelCreateRequestDto
@@ -30,6 +32,7 @@ import com.manruhomerun.yadanbeopseok.network.travel.dto.TravelSpotVerifyRespons
 import com.manruhomerun.yadanbeopseok.network.travel.dto.TravelThemeResponseDto
 import com.manruhomerun.yadanbeopseok.network.travel.dto.TravelUpdateRequestDto
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 
 /**
  * 여행 목록 API 응답을 앱 내부 페이지 모델로 변환합니다.
@@ -66,11 +69,7 @@ internal fun TravelThemeResponseDto.toTravelTheme(): TravelTheme =
  */
 internal fun TravelCourseResponseDto.toTravelCourse(): TravelCourse =
     TravelCourse(
-        baseballGame = TravelBaseballGame(
-            id = baseballGame.id.toString(),
-            day = baseballGame.day,
-            baseballGameAfterIdx = baseballGame.baseballGameAfterIdx,
-        ),
+        baseballGame = baseballGame.toTravelBaseballGame(),
         days = days.map { dayResponse ->
             TravelDay(
                 day = dayResponse.day,
@@ -84,6 +83,18 @@ internal fun TravelCourseResponseDto.toTravelCourse(): TravelCourse =
         },
     )
 
+/** 경기 직전 관광지 번호를 앱의 삽입 위치로 바꾸고, 경기 없는 여행은 구장을 연결합니다. */
+private fun TravelCourseBaseballGameResponseDto.toTravelBaseballGame() = TravelBaseballGame(
+    id = id?.toString(),
+    day = day,
+    baseballGameAfterIdx = baseballGameAfterIdx + 1,
+    stadium = if (id == null) stadiumId.toKboStadium() else null,
+)
+
+/** 서버 구장 ID를 앱 구장으로 바꾸고, 없거나 모르는 값이면 잘못된 응답으로 처리합니다. */
+private fun Long?.toKboStadium(): KboStadium =
+    this?.let(KboStadium::findByServerId) ?: throw InvalidResponseException(message = "Unknown stadiumId: $this")
+
 /**
  * 앱 내부의 여행 코스 생성 조건을 서버 요청 DTO로 변환합니다.
  *
@@ -93,7 +104,8 @@ internal fun GenerateTravelCourseParams.toTravelCourseGenerateRequestDto() =
     TravelCourseGenerateRequestDto(
         startDate = startDate.toString(),
         endDate = endDate.toString(),
-        baseballGameId = baseballGameId.toRequestId("baseballGameId"),
+        baseballGameId = baseballGameId?.toRequestId("baseballGameId"),
+        stadiumId = stadium?.serverId,
         regionCode = region.legalDongCode,
         friends = friendIds,
         companionConditions = companionConditions.map { condition -> condition.toRequestValue() },
@@ -138,7 +150,7 @@ internal fun CreateTravelParams.toTravelCreateRequestDto() =
 internal fun TravelCourse.toTravelUpdateRequestDto(name: String) =
     TravelUpdateRequestDto(
         name = name,
-        baseballGameAfterIdx = baseballGame.baseballGameAfterIdx,
+        baseballGameAfterIdx = baseballGame.baseballGameAfterIdx - 1,
         schedule = days.toTravelScheduleDayRequestDtos(),
     )
 
@@ -147,8 +159,9 @@ internal fun TravelCourse.toTravelUpdateRequestDto(name: String) =
  */
 private fun TravelBaseballGame.toTravelBaseballGameRequestDto() =
     TravelBaseballGameRequestDto(
-        id = id.toRequestId("baseballGameId"),
-        baseballGameAfterIdx = baseballGameAfterIdx,
+        id = id?.toRequestId("baseballGameId"),
+        stadiumId = stadium?.serverId,
+        baseballGameAfterIdx = baseballGameAfterIdx - 1,
     )
 
 /**
@@ -186,24 +199,26 @@ internal fun TravelDetailResponseDto.toTravel(
 
     val travelRegion = regionCode.toRegion()
 
-    val travelDays = days.map { dayResponse ->
-        val places = dayResponse.travelSpotList.mapIndexed { index, spotResponse ->
-            TravelPlace(
-                spot = TravelSpot(
-                    id = spotResponse.id,
-                    name = spotResponse.name,
-                    region = travelRegion,
-                    category = spotResponse.category.toTravelSpotCategory(),
-                    imageUrl = spotResponse.image,
-                ),
-                order = index + 1,
-                isVerified = spotResponse.isVerified,
-            )
-        }
+    // 서버는 관광지가 없는 일차를 응답에서 제외하므로 여행 기간에 맞춰 빈 일차를 채웁니다.
+    val spotsByDay = days.associate { dayResponse -> dayResponse.day to dayResponse.travelSpotList }
+    val totalDayCount = parsedStartDate.daysUntil(parsedEndDate) + 1
 
+    val travelDays = (1..totalDayCount).map { day ->
         TravelDay(
-            day = dayResponse.day,
-            places = places,
+            day = day,
+            places = spotsByDay[day].orEmpty().mapIndexed { index, spotResponse ->
+                TravelPlace(
+                    spot = TravelSpot(
+                        id = spotResponse.id,
+                        name = spotResponse.name,
+                        region = travelRegion,
+                        category = spotResponse.category.toTravelSpotCategory(),
+                        imageUrl = spotResponse.image,
+                    ),
+                    order = index + 1,
+                    isVerified = spotResponse.isVerified,
+                )
+            },
         )
     }
 
@@ -219,11 +234,7 @@ internal fun TravelDetailResponseDto.toTravel(
         id = travelId,
         startDate = parsedStartDate,
         endDate = parsedEndDate,
-        baseballGame = TravelBaseballGame(
-            id = baseballGame.id.toString(),
-            day = baseballGame.day,
-            baseballGameAfterIdx = baseballGame.baseballGameAfterIdx,
-        ),
+        baseballGame = baseballGame.toTravelBaseballGame(),
         name = name,
         region = travelRegion,
         friends = friends,
@@ -259,19 +270,22 @@ private fun TravelResponseDto.toTravelSummary(): TravelSummary {
         verifiedSpotsCount = normalizedVerifiedSpotsCount,
     )
 
+    val stadium = if (baseballGame.id == null) baseballGame.stadiumId.toKboStadium() else null
+
     return TravelSummary(
         id = id,
         name = name,
         startDate = parsedStartDate,
         endDate = parsedEndDate,
-        baseballGameId = baseballGame.id.toString(),
-        homeTeam = baseballGame.homeTeamId.toKboTeam("homeTeamId"),
-        awayTeam = baseballGame.awayTeamId.toKboTeam("awayTeamId"),
+        baseballGameId = baseballGame.id?.toString(),
+        homeTeam = if (stadium == null) baseballGame.homeTeamId.toKboTeam("homeTeamId") else null,
+        awayTeam = if (stadium == null) baseballGame.awayTeamId.toKboTeam("awayTeamId") else null,
         region = regionCode.toRegion(),
         isLeader = isLeader,
         spotsCount = spotsCount,
         verifiedSpotsCount = normalizedVerifiedSpotsCount,
         hasSticker = hasSticker,
+        stadium = stadium,
     )
 }
 
@@ -334,8 +348,8 @@ private fun String.toLocalDate(
 /**
  * 서버의 KBO 구단 ID를 앱의 KBO 구단으로 변환합니다.
  */
-internal fun Long.toKboTeam(fieldName: String): KboTeam =
-    KboTeam.findByServerId(this)
+internal fun Long?.toKboTeam(fieldName: String): KboTeam =
+    this?.let(KboTeam::findByServerId)
         ?: throw InvalidResponseException(
             message = "Unsupported $fieldName: $this",
         )

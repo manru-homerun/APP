@@ -42,14 +42,16 @@ data class Travel(
  * 완전한 경기 정보가 필요한 화면에서는 [id]를 사용해
  * 경기 상세 API를 별도로 조회합니다.
  *
- * @property id 야구 경기 고유 식별자
+ * @property id 야구 경기 고유 식별자. 경기 없이 떠나는 여행이면 null
  * @property day 여행 일정에서 경기가 포함된 일차
- * @property baseballGameAfterIdx 일차별 일정에서 야구 경기 배치 위치를 나타내는 인덱스
+ * @property baseballGameAfterIdx 해당 일차에서 야구 경기 또는 구장을 삽입할 위치(0부터 시작)
+ * @property stadium 경기 없이 떠나는 여행에서 선택한 구장. 경기 여행이면 null
  */
 data class TravelBaseballGame(
-    val id: String,
+    val id: String?,
     val day: Int,
     val baseballGameAfterIdx: Int,
+    val stadium: KboStadium? = null,
 )
 
 /**
@@ -152,28 +154,30 @@ enum class TravelCompanionCondition {
  * @property name 여행 이름
  * @property startDate 여행 시작일
  * @property endDate 여행 종료일
- * @property baseballGameId 야구 경기 고유 식별자
- * @property homeTeam 경기의 홈팀
- * @property awayTeam 경기의 원정팀
+ * @property baseballGameId 야구 경기 고유 식별자. 경기 없는 여행이면 null
+ * @property homeTeam 경기의 홈팀. 경기 없는 여행이면 null
+ * @property awayTeam 경기의 원정팀. 경기 없는 여행이면 null
  * @property region 여행이 진행되는 야구 여행 지역
  * @property isLeader 현재 사용자가 해당 여행의 방장인지 여부
  * @property spotsCount 여행 일정에 포함된 전체 장소 수
  * @property verifiedSpotsCount 현재 사용자가 인증한 관광지 수
  * @property hasSticker 완료된 여행에서 획득한 스티커가 있는지 여부
+ * @property stadium 경기 없이 떠나는 여행에서 선택한 구장. 경기 여행이면 null
  */
 data class TravelSummary(
     val id: String,
     val name: String,
     val startDate: LocalDate,
     val endDate: LocalDate,
-    val baseballGameId: String,
-    val homeTeam: KboTeam,
-    val awayTeam: KboTeam,
+    val baseballGameId: String?,
+    val homeTeam: KboTeam?,
+    val awayTeam: KboTeam?,
     val region: Region,
     val isLeader: Boolean,
     val spotsCount: Int,
     val verifiedSpotsCount: Int,
     val hasSticker: Boolean,
+    val stadium: KboStadium? = null,
 )
 
 /**

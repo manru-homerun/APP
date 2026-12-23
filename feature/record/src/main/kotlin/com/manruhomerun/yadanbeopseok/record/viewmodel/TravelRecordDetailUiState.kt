@@ -19,9 +19,9 @@ data class TravelRecordDetailUiState(
     val errorMessage: String? = null,
     val stickerErrorMessage: String? = null,
 ) {
-    /** 여행 일정과 야구 경기 정보를 모두 표시할 수 있는 상태입니다. */
+    /** 여행 일정과 경기 또는 구장 정보를 표시할 수 있는 상태입니다. */
     val hasTravelDetail: Boolean
-        get() = travel != null && baseballGame != null
+        get() = travel != null && (baseballGame != null || travel.baseballGame.stadium != null)
 
     /** 방문 인증 수가 스티커 지급 기준에 도달했는지 나타냅니다. */
     val isStickerRequirementMet: Boolean

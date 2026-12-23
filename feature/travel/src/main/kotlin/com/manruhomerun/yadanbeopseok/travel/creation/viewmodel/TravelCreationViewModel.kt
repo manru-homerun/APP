@@ -11,6 +11,7 @@ import com.manruhomerun.yadanbeopseok.data.repository.SuggestTravelSpotsParams
 import com.manruhomerun.yadanbeopseok.data.repository.TravelRepository
 import com.manruhomerun.yadanbeopseok.data.repository.TravelSpotRepository
 import com.manruhomerun.yadanbeopseok.model.BaseballGame
+import com.manruhomerun.yadanbeopseok.model.KboStadium
 import com.manruhomerun.yadanbeopseok.model.KboTeam
 import com.manruhomerun.yadanbeopseok.model.Region
 import com.manruhomerun.yadanbeopseok.model.TravelCompanionCondition
@@ -47,8 +48,8 @@ import com.manruhomerun.yadanbeopseok.travel.util.toggleTravelSpotSelection
  * 실제 화면 이동은 Route에서 이벤트를 받아 처리합니다.
  */
 sealed interface TravelCreationEvent {
-    /** B·01 경기 선택이 완료됐습니다. */
-    data object GameSelected : TravelCreationEvent
+    /** B·01 경기장·경기 선택이 완료됐습니다. */
+    data object StartSelected : TravelCreationEvent
 
     /** 추천 여행 코스 생성이 완료됐습니다. */
     data object CourseGenerated : TravelCreationEvent
@@ -59,7 +60,7 @@ sealed interface TravelCreationEvent {
 }
 
 /**
- * 경기 선택부터 추천 여행 저장까지 공유하는 입력 상태를 관리합니다.
+ * 경기장·경기 선택부터 추천 여행 저장까지 공유하는 입력 상태를 관리합니다.
  */
 @HiltViewModel
 class TravelCreationViewModel @Inject constructor(
@@ -112,6 +113,22 @@ class TravelCreationViewModel @Inject constructor(
         loadGameSchedule(team)
     }
 
+    /** 경기장 고르기와 경기 고르기를 전환하고, 경기 일정은 처음 열 때 조회합니다. */
+    fun selectStartSelectionMode(mode: TravelStartSelectionMode) {
+        val currentState = _gameSelectionUiState.value
+        if (currentState.selectionMode == mode || currentState.isGameDetailLoading) return
+
+        _gameSelectionUiState.update { it.copy(selectionMode = mode) }
+        if (mode == TravelStartSelectionMode.GAME && currentState.selectedTeam == null) {
+            initializeGameSelection(KboTeam.DOOSAN)
+        }
+    }
+
+    /** 경기장 고르기에서 구장을 선택합니다. */
+    fun selectStadium(stadium: KboStadium) {
+        _gameSelectionUiState.update { it.copy(selectedStadium = stadium) }
+    }
+
     /** B·01의 구단 필터를 변경하고 해당 구단의 경기 일정을 조회합니다. */
     fun selectScheduleTeam(team: KboTeam) {
         if (_gameSelectionUiState.value.selectedTeam == team) return
@@ -150,13 +167,21 @@ class TravelCreationViewModel @Inject constructor(
     }
 
     /**
-     * B·01에서 선택한 경기의 상세 정보를 조회하고 공유 입력 상태에 저장합니다.
+     * B·01에서 선택한 경기장이나 경기를 공유 입력 상태에 저장합니다.
+     * 경기를 선택했다면 상세 정보를 먼저 조회합니다.
      */
     fun confirmSelectedGame() {
         val currentState = _gameSelectionUiState.value
-        val selectedGame = currentState.selectedGame ?: return
 
         if (!currentState.isContinueEnabled) return
+
+        if (currentState.selectionMode == TravelStartSelectionMode.STADIUM) {
+            saveSelectedStadium(currentState.selectedStadium ?: return)
+            viewModelScope.launch { _events.send(TravelCreationEvent.StartSelected) }
+            return
+        }
+
+        val selectedGame = currentState.selectedGame ?: return
 
         loadSelectedGame(selectedGame.id, requireCurrentSelection = true)
     }
@@ -262,12 +287,12 @@ class TravelCreationViewModel @Inject constructor(
     /**
      * B·05에서 선택한 여행 기간을 저장합니다.
      *
-     * 최대 2박 3일이며 선택한 경기일을 반드시 포함해야 합니다.
+     * 최대 2박 3일이며 경기 여행은 경기일을 반드시 포함해야 합니다.
      */
     fun selectDateRange(startDate: LocalDate, endDate: LocalDate) {
-        val selectedGame = _uiState.value.selectedGame ?: return
-
-        if (!isValidDateRange(selectedGame, startDate, endDate)) return
+        val currentState = _uiState.value
+        if (currentState.region == null) return
+        if (!isValidDateRange(currentState.selectedGame, startDate, endDate)) return
 
         _uiState.update {
             it.copy(
@@ -279,7 +304,7 @@ class TravelCreationViewModel @Inject constructor(
         }
     }
 
-    /** B06 진입 시 선택한 경기 지역의 관광지 목록을 준비합니다. */
+    /** B06 진입 시 선택한 경기장이나 경기 지역의 관광지 목록을 준비합니다. */
     fun initializeTravelSpotSelection() {
         val params = _uiState.value.toSuggestTravelSpotsParams() ?: return
         spotQuery.initializeTravelSpotSelection(params)
@@ -390,7 +415,7 @@ class TravelCreationViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val generatedCourse = travelRepository.generateTravelCourse(params)
-                val defaultName = currentState.selectedGame?.toDefaultTravelName().orEmpty()
+                val defaultName = currentState.toDefaultTravelName()
 
                 _uiState.update {
                     it.copy(
@@ -519,7 +544,7 @@ class TravelCreationViewModel @Inject constructor(
                     it.copy(isGameDetailLoading = false)
                 }
 
-                _events.send(TravelCreationEvent.GameSelected)
+                _events.send(TravelCreationEvent.StartSelected)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (_: SessionExpiredException) {
@@ -551,11 +576,16 @@ class TravelCreationViewModel @Inject constructor(
 
         val confirmedGameId = _uiState.value.selectedGame?.id
 
-        _gameSelectionUiState.value = TravelGameSelectionUiState(
-            selectedTeam = team,
-            selectedGameId = confirmedGameId,
-            isScheduleLoading = true,
-        )
+        _gameSelectionUiState.update {
+            it.copy(
+                selectedTeam = team,
+                games = emptyList(),
+                selectedGameId = confirmedGameId,
+                isScheduleLoading = true,
+                isGameDetailLoading = false,
+                errorMessage = null,
+            )
+        }
 
         scheduleLoadJob = viewModelScope.launch {
             try {
@@ -692,6 +722,7 @@ class TravelCreationViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 selectedGame = game,
+                selectedStadium = null,
                 startDate = null,
                 endDate = null,
                 selectedTravelSpots = emptyList(),
@@ -702,7 +733,27 @@ class TravelCreationViewModel @Inject constructor(
         }
     }
 
-    /** 선택한 경기가 바뀌었을 때 기존 지역의 관광지 목록을 초기화합니다. */
+    /** 선택한 경기장을 저장하고, 이전 선택에 종속된 날짜와 관광지, 이름을 초기화합니다. */
+    private fun saveSelectedStadium(stadium: KboStadium) {
+        if (_uiState.value.selectedStadium == stadium) return
+
+        resetTravelSpotSelection()
+
+        _uiState.update {
+            it.copy(
+                selectedGame = null,
+                selectedStadium = stadium,
+                startDate = null,
+                endDate = null,
+                selectedTravelSpots = emptyList(),
+                generatedCourse = null,
+                travelName = "",
+                errorMessage = null,
+            )
+        }
+    }
+
+    /** 선택한 경기장이나 경기가 바뀌었을 때 기존 지역의 관광지 목록을 초기화합니다. */
     private fun resetTravelSpotSelection() {
         spotQuery.reset()
     }
@@ -724,20 +775,21 @@ class TravelCreationViewModel @Inject constructor(
 
 /** 여행 코스 생성 요청에 필요한 입력값으로 변환합니다. */
 private fun TravelCreationUiState.toGenerateTravelCourseParams(): GenerateTravelCourseParams? {
-    val game = selectedGame ?: return null
+    val region = region ?: return null
     val theme = selectedTheme ?: return null
     val resolvedStartDate = startDate ?: return null
     val resolvedEndDate = endDate ?: return null
 
-    if (!isValidDateRange(game, resolvedStartDate, resolvedEndDate)) return null
+    if (!isValidDateRange(selectedGame, resolvedStartDate, resolvedEndDate)) return null
 
     val friendIds = selectedCompanions.toFriendIdsOrNull() ?: return null
 
     return GenerateTravelCourseParams(
         startDate = resolvedStartDate,
         endDate = resolvedEndDate,
-        baseballGameId = game.id,
-        region = game.stadium.region,
+        baseballGameId = selectedGame?.id,
+        stadium = selectedStadium,
+        region = region,
         friendIds = friendIds,
         companionConditions = selectedCompanionConditions.toList(),
         themeId = theme.id,
@@ -747,7 +799,7 @@ private fun TravelCreationUiState.toGenerateTravelCourseParams(): GenerateTravel
 
 /** 최종 여행 저장 요청에 필요한 입력값으로 변환합니다. */
 private fun TravelCreationUiState.toCreateTravelParams(): CreateTravelParams? {
-    val game = selectedGame ?: return null
+    val region = region ?: return null
     val theme = selectedTheme ?: return null
     val resolvedStartDate = startDate ?: return null
     val resolvedEndDate = endDate ?: return null
@@ -759,7 +811,7 @@ private fun TravelCreationUiState.toCreateTravelParams(): CreateTravelParams? {
         startDate = resolvedStartDate,
         endDate = resolvedEndDate,
         name = resolvedName,
-        region = game.stadium.region,
+        region = region,
         friendIds = friendIds,
         themeId = theme.id,
         course = resolvedCourse,
@@ -768,17 +820,17 @@ private fun TravelCreationUiState.toCreateTravelParams(): CreateTravelParams? {
 
 /** 맞춤 관광지 추천 요청에 필요한 현재 입력값으로 변환합니다. */
 private fun TravelCreationUiState.toSuggestTravelSpotsParams(): SuggestTravelSpotsParams? {
-    val game = selectedGame ?: return null
+    val region = region ?: return null
     val theme = selectedTheme ?: return null
     val resolvedStartDate = startDate ?: return null
     val resolvedEndDate = endDate ?: return null
 
-    if (!isValidDateRange(game, resolvedStartDate, resolvedEndDate)) return null
+    if (!isValidDateRange(selectedGame, resolvedStartDate, resolvedEndDate)) return null
 
     return SuggestTravelSpotsParams(
         startDate = resolvedStartDate,
         endDate = resolvedEndDate,
-        region = game.stadium.region,
+        region = region,
         companionConditions = selectedCompanionConditions.toList(),
         companionCount = selectedCompanions.size,
         themeId = theme.id,
@@ -792,28 +844,31 @@ private fun List<UserProfile>.toFriendIdsOrNull(): List<String>? {
     return ids.takeIf { friendIds -> friendIds.all { id -> id.isNotEmpty() } }
 }
 
-/** 여행 기간이 최대 2박 3일이고 선택 경기일을 포함하는지 검사합니다. */
+/** 여행 기간이 최대 2박 3일인지 검사하고, 경기 여행은 경기일 포함 여부도 검사합니다. */
 internal fun isValidDateRange(
-    game: BaseballGame,
+    game: BaseballGame?,
     startDate: LocalDate,
     endDate: LocalDate,
 ): Boolean {
     if (endDate < startDate) return false
     if (endDate > startDate.plus(MAX_TRAVEL_NIGHTS, DateTimeUnit.DAY)) return false
 
-    return game.gameDateTime.date in startDate..endDate
+    return game == null || game.gameDateTime.date in startDate..endDate
 }
 
 /** 지역명, 분리된 팀명 접두사와 야구장 접미사를 정리해 기본 여행 이름을 생성합니다. */
-private fun BaseballGame.toDefaultTravelName(): String {
-    val regionName = when (stadium.region) {
+private fun TravelCreationUiState.toDefaultTravelName(): String {
+    val region = region ?: return ""
+    val sourceName = selectedGame?.stadium?.name ?: selectedStadium?.displayName ?: return ""
+    val suffix = if (selectedGame != null) "직관 여행" else "야구 여행"
+    val regionName = when (region) {
         Region.SEOUL -> "서울"
         Region.INCHEON -> "인천"
-        else -> stadium.region.displayName
+        else -> region.displayName
     }
-    val normalizedStadiumName = stadium.name
+    val normalizedStadiumName = sourceName
         .trim()
-        .removePrefix(stadium.region.displayName)
+        .removePrefix(region.displayName)
         .trimStart { it.isWhitespace() || it == '-' }
         .removePrefix(regionName)
         .trimStart { it.isWhitespace() || it == '-' }
@@ -823,13 +878,15 @@ private fun BaseballGame.toDefaultTravelName(): String {
         normalizedStadiumName.startsWith(teamName, ignoreCase = true) &&
             (nextCharacter == null || nextCharacter.isWhitespace() || nextCharacter == '-')
     }?.displayName.orEmpty()
+    // 구단명을 빼면 "파크"만 남는 구장은 원래 이름을 유지합니다.
     val stadiumName = normalizedStadiumName
         .drop(teamPrefix.length)
         .trimStart { it.isWhitespace() || it == '-' }
         .removeSuffix("야구장")
         .trim()
+        .let { name -> if (name == "파크") normalizedStadiumName else name }
 
-    return listOf(regionName, stadiumName, "직관 여행")
+    return listOf(regionName, stadiumName, suffix)
         .filter(String::isNotBlank)
         .joinToString(" ")
 }

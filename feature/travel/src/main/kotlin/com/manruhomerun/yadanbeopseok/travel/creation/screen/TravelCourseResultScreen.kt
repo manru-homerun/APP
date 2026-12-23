@@ -46,6 +46,7 @@ import com.manruhomerun.yadanbeopseok.model.TravelSpot
 import com.manruhomerun.yadanbeopseok.model.TravelSpotCategory
 import com.manruhomerun.yadanbeopseok.travel.component.TravelNameEditDialog
 import com.manruhomerun.yadanbeopseok.travel.component.TravelScheduleContent
+import com.manruhomerun.yadanbeopseok.travel.util.categoryTextOf
 import com.manruhomerun.yadanbeopseok.travel.util.toDisplayDay
 import com.manruhomerun.yadanbeopseok.travel.util.toTravelDateRangeText
 import com.manruhomerun.yadanbeopseok.travel.util.toTravelDayDateText
@@ -61,7 +62,7 @@ import kotlinx.datetime.LocalDateTime
 @Composable
 fun TravelCourseResultScreen(
     course: TravelCourse,
-    game: BaseballGame,
+    game: BaseballGame?,
     travelName: String,
     startDate: LocalDate,
     endDate: LocalDate,
@@ -109,6 +110,7 @@ fun TravelCourseResultScreen(
                 .weight(1f),
             sectionTitle = "방문 순서",
             onRenameClick = onRenameClick,
+            categoryText = course.baseballGame::categoryTextOf,
             enabled = !isSaving,
             emptyMessage = "생성된 여행 일정이 없습니다",
         )

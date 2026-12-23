@@ -76,11 +76,13 @@ import kotlinx.datetime.plus
 /**
  * B·05 여행 만들기의 여행 기간 선택 화면입니다.
  *
- * 선택한 직관 경기일을 포함하면서 최대 2박 3일까지 선택할 수 있습니다.
+ * 최대 2박 3일까지 선택할 수 있습니다.
+ * 경기 여행은 경기일을 포함해야 하고, 경기장 여행은 오늘부터 선택할 수 있습니다.
  */
 @Composable
 fun TravelDateSelectionScreen(
-    selectedGame: BaseballGame,
+    selectedGame: BaseballGame?,
+    currentDate: LocalDate,
     startDate: LocalDate?,
     endDate: LocalDate?,
     onDateRangeSelected: (LocalDate, LocalDate) -> Unit,
@@ -88,7 +90,7 @@ fun TravelDateSelectionScreen(
     onNextClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var pendingStartDateValue by rememberSaveable(selectedGame.id) {
+    var pendingStartDateValue by rememberSaveable(selectedGame?.id) {
         mutableStateOf<String?>(null)
     }
 
@@ -98,6 +100,7 @@ fun TravelDateSelectionScreen(
 
     TravelDateSelectionContent(
         selectedGame = selectedGame,
+        currentDate = currentDate,
         startDate = startDate,
         endDate = endDate,
         pendingStartDate = pendingStartDate,
@@ -126,7 +129,8 @@ fun TravelDateSelectionScreen(
 /** 확정된 기간과 임시 선택을 구분해 달력 및 선택 안내를 표시합니다. */
 @Composable
 private fun TravelDateSelectionContent(
-    selectedGame: BaseballGame,
+    selectedGame: BaseballGame?,
+    currentDate: LocalDate,
     startDate: LocalDate?,
     endDate: LocalDate?,
     pendingStartDate: LocalDate?,
@@ -136,7 +140,7 @@ private fun TravelDateSelectionContent(
     onNextClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val gameDate = selectedGame.gameDateTime.date
+    val gameDate = selectedGame?.gameDateTime?.date
     val displayedStartDate = pendingStartDate ?: startDate
     val displayedEndDate = if (pendingStartDate == null) endDate else null
     val isNextEnabled = startDate != null &&
@@ -150,7 +154,9 @@ private fun TravelDateSelectionContent(
     TravelCreationScaffold(
         currentStep = TravelCreationStep.DATE_SELECTION,
         title = "언제 다녀올까요?",
-        description = "${gameDate.toShortDateText()} 직관 경기일을 포함해\n최대 2박 3일까지 선택할 수 있어요.",
+        description = gameDate?.let { date ->
+            "${date.toShortDateText()} 직관 경기일을 포함해\n최대 2박 3일까지 선택할 수 있어요."
+        } ?: "최대 2박 3일까지 선택할 수 있어요.",
         onNavigationClick = onBackClick,
         modifier = modifier,
         bottomBar = {
@@ -178,14 +184,12 @@ private fun TravelDateSelectionContent(
         item(key = "calendar") {
             TravelMonthCalendar(
                 gameDate = gameDate,
+                currentDate = currentDate,
                 selectedStartDate = displayedStartDate,
                 selectedEndDate = displayedEndDate ?: displayedStartDate,
                 isDateEnabled = { date ->
-                    isValidDateRange(
-                        selectedGame,
-                        minOf(selectionAnchor, date),
-                        maxOf(selectionAnchor, date),
-                    )
+                    val anchor = selectionAnchor ?: date
+                    isValidDateRange(selectedGame, minOf(anchor, date), maxOf(anchor, date))
                 },
                 onDateClick = onDateClick,
             )
@@ -200,38 +204,37 @@ private fun TravelDateSelectionContent(
         }
 
         item(key = "calendar_legend") {
-            TravelCalendarLegend()
+            TravelCalendarLegend(showGameDate = gameDate != null)
         }
     }
 }
 
 /**
- * 선택 경기일을 기준으로 여행 기간을 고르는 월간 달력입니다.
+ * 경기일 또는 오늘을 기준으로 여행 기간을 고르는 월간 달력입니다.
  */
 @Composable
 private fun TravelMonthCalendar(
-    gameDate: LocalDate,
+    gameDate: LocalDate?,
+    currentDate: LocalDate,
     selectedStartDate: LocalDate?,
     selectedEndDate: LocalDate?,
     isDateEnabled: (LocalDate) -> Boolean,
     onDateClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val earliestDate = remember(gameDate) {
-        gameDate.minus(MAX_TRAVEL_NIGHTS, DateTimeUnit.DAY)
-    }
-    val latestDate = remember(gameDate) {
-        gameDate.plus(MAX_TRAVEL_NIGHTS, DateTimeUnit.DAY)
-    }
+    // 경기 여행은 경기일 앞뒤로 제한하고, 경기장 여행은 오늘부터 제한 없이 선택합니다.
+    val earliestDate = gameDate?.minus(MAX_TRAVEL_NIGHTS, DateTimeUnit.DAY) ?: currentDate
+    val latestDate = gameDate?.plus(MAX_TRAVEL_NIGHTS, DateTimeUnit.DAY)
+    val initialDate = gameDate ?: selectedStartDate ?: currentDate
 
     val earliestMonth = earliestDate.toYearMonth()
-    val latestMonth = latestDate.toYearMonth()
+    val latestMonth = latestDate?.toYearMonth()
 
     var displayedYear by rememberSaveable(gameDate.toString()) {
-        mutableIntStateOf(gameDate.year)
+        mutableIntStateOf(initialDate.year)
     }
     var displayedMonthNumber by rememberSaveable(gameDate.toString()) {
-        mutableIntStateOf(gameDate.month.number)
+        mutableIntStateOf(initialDate.month.number)
     }
 
     val displayedMonth = YearMonth.of(
@@ -293,7 +296,7 @@ private fun TravelMonthCalendar(
                         },
                         style = YadanIconButtonStyle.TONAL,
                         size = YadanIconButtonSize.MEDIUM,
-                        enabled = displayedMonth < latestMonth,
+                        enabled = latestMonth == null || displayedMonth < latestMonth,
                         icon = {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -342,7 +345,8 @@ private fun TravelMonthCalendar(
                                 selectedStartDate = selectedStartDate,
                                 selectedEndDate = selectedEndDate,
                                 enabled = date != null &&
-                                    date in earliestDate..latestDate &&
+                                    date >= earliestDate &&
+                                    (latestDate == null || date <= latestDate) &&
                                     isDateEnabled(date),
                                 onClick = {
                                     date?.let(onDateClick)
@@ -363,7 +367,7 @@ private fun TravelMonthCalendar(
 @Composable
 private fun TravelCalendarDay(
     date: LocalDate?,
-    gameDate: LocalDate,
+    gameDate: LocalDate?,
     selectedStartDate: LocalDate?,
     selectedEndDate: LocalDate?,
     enabled: Boolean,
@@ -513,7 +517,7 @@ private fun SelectedTravelPeriodCard(
  * 여행 기간과 직관 경기일의 달력 표시를 설명합니다.
  */
 @Composable
-private fun TravelCalendarLegend(modifier: Modifier = Modifier) {
+private fun TravelCalendarLegend(showGameDate: Boolean, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -538,7 +542,7 @@ private fun TravelCalendarLegend(modifier: Modifier = Modifier) {
             },
         )
 
-        CalendarLegendItem(
+        if (showGameDate) CalendarLegendItem(
             label = "직관 경기일",
             marker = {
                 Box(
@@ -756,6 +760,7 @@ private fun TravelDateSelectionPreview(
 
     YadanbeopseokTheme {
         TravelDateSelectionContent(
+            currentDate = LocalDate(2026, 5, 20),
             selectedGame = game,
             startDate = startDate,
             endDate = endDate,

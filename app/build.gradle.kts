@@ -45,8 +45,8 @@ android {
 
     defaultConfig {
         applicationId = "com.manruhomerun.yadanbeopseok"
-        versionCode = 4
-        versionName = "1.1"
+        versionCode = 5
+        versionName = "1.2"
 
         manifestPlaceholders["KAKAO_NATIVE_APP_KEY"] = kakaoNativeAppKey.get()
 

@@ -1,6 +1,12 @@
 package com.manruhomerun.yadanbeopseok.network.baseball.dto
 
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KeepGeneratedSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonTransformingSerializer
+import kotlinx.serialization.json.buildJsonObject
 
 /**
  * 특정 경기의 상세 응답 DTO입니다.
@@ -80,15 +86,18 @@ data class BaseballGameResultResponseDto(
 )
 
 /**
- * 구단 또는 구장별 요청일 기준 최대 2주 경기 일정 응답입니다.
+ * 구단 또는 구장별 기준일 이후 경기 일정 응답입니다.
  *
- * 두 일정 API 모두 경기 목록 필드명을 contents로 반환합니다.
+ * 서버 버전에 따라 contents를 가진 객체 또는 경기 배열로 반환되며 두 형식을 모두 읽습니다.
  */
-@Serializable
-data class BaseballGameScheduleResponseDto(
-    val contents: List<BaseballGameScheduleItemResponseDto>,
-    val pageNumber: Int,
-    val pageSize: Int,
-    val totalElements: Long,
-    val totalPages: Int,
-)
+@OptIn(ExperimentalSerializationApi::class)
+@KeepGeneratedSerializer
+@Serializable(with = BaseballGameScheduleResponseSerializer::class)
+data class BaseballGameScheduleResponseDto(val contents: List<BaseballGameScheduleItemResponseDto>)
+
+/** 경기 배열로 받은 일정을 contents를 가진 객체 형식으로 맞춥니다. */
+internal object BaseballGameScheduleResponseSerializer :
+    JsonTransformingSerializer<BaseballGameScheduleResponseDto>(BaseballGameScheduleResponseDto.generatedSerializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if (element is JsonArray) buildJsonObject { put("contents", element) } else element
+}

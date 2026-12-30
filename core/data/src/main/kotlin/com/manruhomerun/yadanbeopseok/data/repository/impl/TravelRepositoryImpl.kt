@@ -30,8 +30,10 @@ import kotlin.time.Clock
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 
 /**
@@ -182,20 +184,20 @@ internal class TravelRepositoryImpl @Inject constructor(
     /**
      * 구장에서 이미 열린 경기 하나를 찾습니다.
      *
-     * 홈 구단의 지난 시즌 일정을 앞에서부터 조회하며, 한 번 찾은 경기는 다시 조회하지 않습니다.
+     * 홈 구단의 지난 시즌 일정을 날짜순으로 조회하며, 한 번 찾은 경기는 다시 조회하지 않습니다.
+     * 서버가 한 번에 주는 일정의 양과 관계없이 마지막으로 받은 경기의 다음 날부터 이어서 찾습니다.
      */
     private suspend fun findPastGame(stadium: KboStadium): TravelGameInfo {
         gamesByStadium[stadium]?.let { game -> return game }
 
         val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-        var pageNumber = 1
+        var baselineDate = PAST_GAME_SEARCH_START_DATE
 
-        while (true) {
+        while (baselineDate < today) {
             val response = apiCallExecutor.execute {
                 baseballApi.getTeamGameSchedule(
                     teamId = stadium.homeTeams.first().serverId,
-                    baselineDate = PAST_GAME_SEARCH_START_DATE,
-                    pageNumber = pageNumber,
+                    baselineDate = baselineDate.toString(),
                 )
             }
             val games = response.contents.map { game -> game.toTravelGameInfo() }
@@ -206,16 +208,23 @@ internal class TravelRepositoryImpl @Inject constructor(
                 return pastGame
             }
 
-            if (pageNumber >= response.totalPages || games.any { game -> game.date >= today }) {
-                throw InvalidResponseException(message = "No past game at stadium: ${stadium.serverId}")
+            val lastGameDate = games.maxOfOrNull { game -> game.date }
+            baselineDate = if (lastGameDate == null) {
+                baselineDate.plus(EMPTY_SCHEDULE_SKIP_DAYS, DateTimeUnit.DAY)
+            } else {
+                maxOf(baselineDate, lastGameDate).plus(1, DateTimeUnit.DAY)
             }
-            pageNumber++
         }
+
+        throw InvalidResponseException(message = "No past game at stadium: ${stadium.serverId}")
     }
 }
 
 /** 경기장 여행에 사용할 지난 경기를 찾기 시작하는 날짜입니다. */
-private const val PAST_GAME_SEARCH_START_DATE = "2026-03-01"
+private val PAST_GAME_SEARCH_START_DATE = LocalDate(2026, 8, 1)
+
+/** 조회한 기간에 경기가 없을 때 건너뛸 일수입니다. 서버의 최소 조회 기간인 9일과 같습니다. */
+private const val EMPTY_SCHEDULE_SKIP_DAYS = 9
 
 private fun TravelStatus.toTravelQueryStatus(): TravelQueryStatus =
     when (this) {

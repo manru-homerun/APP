@@ -26,13 +26,11 @@ interface BaseballApi {
      *
      * @param teamId 서버에서 사용하는 구단 ID
      * @param baselineDate 조회 기준일(yyyy-MM-dd). null이면 서버의 오늘 날짜를 사용합니다.
-     * @param pageNumber 1부터 시작하는 페이지 번호
      */
     @GET("baseball/teams/{teamId}/game-schedule")
     suspend fun getTeamGameSchedule(
         @Path("teamId") teamId: Long,
         @Query("baselineDate") baselineDate: String? = null,
-        @Query("page") pageNumber: Int = 1,
     ): BaseballGameScheduleResponseDto
 
     /**

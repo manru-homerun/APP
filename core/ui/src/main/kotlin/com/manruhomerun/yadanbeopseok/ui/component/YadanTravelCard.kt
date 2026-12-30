@@ -128,7 +128,7 @@ object YadanTravelCardDefaults {
 }
 
 private val TRAVEL_CARD_CONTENT_PADDING = 16.dp
-private val TRAVEL_CARD_TITLE_HEIGHT = 36.sp
+private val TRAVEL_CARD_TITLE_MIN_FONT_SIZE = 14.sp
 private val TRAVEL_CARD_PLACE_HEIGHT = 46.dp
 private val TRAVEL_CARD_MINIMUM_GAP = 6.dp
 private val TRAVEL_CARD_TITLE_STYLE = YadanTypography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold, lineHeight = 1.25.em)
@@ -303,10 +303,11 @@ private fun YadanTravelCardMatchup(homeTeam: KboTeam, awayTeam: KboTeam) {
     }
 }
 
-/** 제목 칸 높이는 유지하고, 긴 이름은 글자를 줄여 최대 두 줄로 표시합니다. */
+/** 제목 칸은 가장 작은 글자 두 줄 높이로 같게 유지하고, 긴 이름은 글자를 줄여 최대 두 줄로 표시합니다. */
 @Composable
 private fun YadanTravelCardTitle(name: String) {
-    val titleHeight = with(LocalDensity.current) { TRAVEL_CARD_TITLE_HEIGHT.toDp() }
+    // 줄 높이 1.25배인 두 줄에 여유 1dp를 더해, 글꼴을 키워도 두 줄이 모두 들어갑니다.
+    val titleHeight = with(LocalDensity.current) { TRAVEL_CARD_TITLE_MIN_FONT_SIZE.toDp() * 2.5f + 1.dp }
 
     Box(modifier = Modifier.fillMaxWidth().height(titleHeight), contentAlignment = Alignment.CenterStart) {
         Text(
@@ -315,7 +316,7 @@ private fun YadanTravelCardTitle(name: String) {
             color = YadanOnPrimary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp, stepSize = 0.5.sp),
+            autoSize = TextAutoSize.StepBased(minFontSize = TRAVEL_CARD_TITLE_MIN_FONT_SIZE, maxFontSize = 24.sp, stepSize = 0.5.sp),
         )
     }
 }

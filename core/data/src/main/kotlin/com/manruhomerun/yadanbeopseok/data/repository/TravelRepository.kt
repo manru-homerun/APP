@@ -73,6 +73,13 @@ interface TravelRepository {
      * @param course 수정할 야구 경기 배치와 일차별 관광지 일정
      */
     suspend fun updateTravel(travelId: String, name: String, course: TravelCourse)
+
+    /**
+     * 방장이면 모든 참여자의 여행을 삭제하고, 동행자이면 본인만 여행에서 나갑니다.
+     *
+     * @param travelId 삭제하거나 나갈 여행의 고유 식별자
+     */
+    suspend fun deleteTravel(travelId: String)
 }
 
 /**

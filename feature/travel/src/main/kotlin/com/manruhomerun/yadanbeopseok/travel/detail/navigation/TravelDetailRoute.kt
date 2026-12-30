@@ -215,6 +215,11 @@ fun TravelDetailRoute(
         viewModel.refreshTravel()
     }
 
+    /** 여행을 삭제하거나 나가면 사라진 상세 화면을 제거하고 홈 첫 화면으로 이동합니다. */
+    LaunchedEffect(uiState.isDeleted) {
+        if (uiState.isDeleted) navigator.navigateToTopLevelRoot(HomeNavKey)
+    }
+
     /*
      * 최초 상세 조회 실패는 오류 화면으로 표시합니다.
      * 이미 여행 정보가 표시된 상태의 오류만 Snackbar로 안내합니다.
@@ -306,6 +311,9 @@ fun TravelDetailRoute(
                             } else {
                                 null
                             },
+                            onDeleteClick = viewModel::showDeleteDialog,
+                            onDeleteDismiss = viewModel::dismissDeleteDialog,
+                            onDeleteConfirm = viewModel::deleteTravel,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }

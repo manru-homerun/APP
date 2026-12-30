@@ -88,6 +88,9 @@ fun TravelDetailScreen(
     onRenameClick: (() -> Unit)? = null,
     onEditScheduleClick: (() -> Unit)? = null,
     onShareImageClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
+    onDeleteDismiss: () -> Unit = {},
+    onDeleteConfirm: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val travel = uiState.travel
@@ -106,7 +109,21 @@ fun TravelDetailScreen(
         YadanTopAppBar(
             title = screenTitle,
             onNavigationClick = onBackClick,
+            trailingContent = if (travel != null && uiState.canDelete && onDeleteClick != null) {
+                { TravelDetailMenu(isLeader = travel.isLeader, onDeleteClick = onDeleteClick) }
+            } else {
+                null
+            },
         )
+
+        if (travel != null && uiState.isDeleteDialogVisible) {
+            TravelDeleteDialog(
+                isLeader = travel.isLeader,
+                isDeleting = uiState.isDeleting,
+                onDismiss = onDeleteDismiss,
+                onConfirm = onDeleteConfirm,
+            )
+        }
 
         val baseballGame = uiState.baseballGame
 
@@ -627,6 +644,7 @@ private fun TravelDetailStatePreviewContent(
             onRenameClick = null,
             onEditScheduleClick = {},
             onShareImageClick = {},
+            onDeleteClick = {},
         )
     }
 }

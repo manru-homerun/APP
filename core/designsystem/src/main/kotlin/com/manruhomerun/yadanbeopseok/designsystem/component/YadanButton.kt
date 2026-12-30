@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.manruhomerun.yadanbeopseok.designsystem.theme.YadanBackground
+import com.manruhomerun.yadanbeopseok.designsystem.theme.YadanError
 import com.manruhomerun.yadanbeopseok.designsystem.theme.YadanOnPrimary
 import com.manruhomerun.yadanbeopseok.designsystem.theme.YadanOutline
 import com.manruhomerun.yadanbeopseok.designsystem.theme.YadanPrimary
@@ -59,6 +60,9 @@ enum class YadanButtonStyle {
 
     /** 연한 하늘색 배경의 선택 및 보조 작업 버튼입니다. */
     TONAL,
+
+    /** 삭제처럼 되돌릴 수 없는 작업에 사용하는 빨간색 버튼입니다. */
+    DANGER,
 
     /** 어두운 배경 위에서 사용하는 반투명 버튼입니다. */
     ON_DARK,
@@ -102,6 +106,9 @@ fun YadanButton(
 
             YadanButtonStyle.TONAL ->
                 YadanPrimaryTint to YadanPrimaryInk
+
+            YadanButtonStyle.DANGER ->
+                YadanError to YadanOnPrimary
 
             YadanButtonStyle.ON_DARK ->
                 YadanOnPrimary.copy(alpha = 0.14f) to YadanOnPrimary

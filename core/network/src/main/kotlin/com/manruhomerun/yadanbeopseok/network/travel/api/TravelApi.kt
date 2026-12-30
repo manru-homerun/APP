@@ -12,6 +12,7 @@ import com.manruhomerun.yadanbeopseok.network.travel.dto.TravelStickerResponseDt
 import com.manruhomerun.yadanbeopseok.network.travel.dto.TravelThemeResponseDto
 import com.manruhomerun.yadanbeopseok.network.travel.dto.TravelUpdateRequestDto
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -86,6 +87,14 @@ interface TravelApi {
         @Path("travelId") travelId: String,
         @Body request: TravelUpdateRequestDto,
     )
+
+    /**
+     * 방장이면 모든 참여자의 여행을 삭제하고, 동행자이면 본인만 여행에서 나갑니다.
+     *
+     * 서버는 성공 시 204 No Content를 반환합니다.
+     */
+    @DELETE("travel/{travelId}")
+    suspend fun deleteTravel(@Path("travelId") travelId: String)
 
     /**
      * 현재 사용자의 위치와 여행 일정상의 배치 정보로 관광지 방문 인증을 요청합니다.

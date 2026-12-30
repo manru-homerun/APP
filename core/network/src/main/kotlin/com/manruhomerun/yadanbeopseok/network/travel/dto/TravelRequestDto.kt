@@ -32,8 +32,7 @@ data class TravelSpotSuggestionRequestDto(
  *
  * @property startDate 여행 시작일(yyyy-MM-dd)
  * @property endDate 여행 종료일(yyyy-MM-dd)
- * @property baseballGameId 선택한 야구 경기 ID. 경기장을 선택했다면 전송하지 않습니다.
- * @property stadiumId 경기 없이 선택한 구장 ID. 경기를 선택했다면 전송하지 않습니다.
+ * @property baseballGameId 선택한 야구 경기 ID. 경기장을 선택했다면 그 구장의 지난 경기 ID
  * @property regionCode 여행 지역의 5자리 법정동 코드
  * @property friends 동행하는 사용자의 UUID 목록
  * @property companionConditions AI 코스 생성에 반영할 동행 조건 목록
@@ -46,8 +45,7 @@ data class TravelCourseGenerateRequestDto(
     val startDate: String,
     @SerialName("to")
     val endDate: String,
-    val baseballGameId: Long? = null,
-    val stadiumId: Long? = null,
+    val baseballGameId: Long,
     val regionCode: String,
     val friends: List<String>,
     val companionConditions: List<String>,
@@ -121,8 +119,7 @@ data class TravelUpdateRequestDto(
  */
 @Serializable
 data class TravelBaseballGameRequestDto(
-    val id: Long? = null,
-    val stadiumId: Long? = null,
+    val id: Long,
     val baseballGameAfterIdx: Int,
 )
 

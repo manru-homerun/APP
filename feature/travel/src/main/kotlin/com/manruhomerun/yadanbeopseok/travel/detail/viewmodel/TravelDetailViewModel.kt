@@ -10,6 +10,7 @@ import com.manruhomerun.yadanbeopseok.common.SessionExpiredException
 import com.manruhomerun.yadanbeopseok.data.repository.BaseballRepository
 import com.manruhomerun.yadanbeopseok.data.repository.TravelRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -57,8 +58,7 @@ class TravelDetailViewModel @Inject constructor(
         val currentState = _uiState.value
         val isAlreadyLoaded =
             currentTravelId == normalizedTravelId &&
-                currentState.travel != null &&
-                currentState.baseballGame != null
+                currentState.hasContent
 
         if (isAlreadyLoaded) return
 
@@ -84,8 +84,11 @@ class TravelDetailViewModel @Inject constructor(
     fun refreshTravel() {
         if (loadJob?.isActive == true) return
 
+        val currentState = _uiState.value
+        if (currentState.isDeleting || currentState.isDeleted) return
+
         val travelId = currentTravelId ?: return
-        val preserveCurrentContent = _uiState.value.hasTravel
+        val preserveCurrentContent = currentState.hasTravel
 
         requestTravel(
             travelId = travelId,
@@ -103,6 +106,63 @@ class TravelDetailViewModel @Inject constructor(
 
         _uiState.update {
             it.copy(selectedDay = day)
+        }
+    }
+
+    /** 여행 삭제 또는 나가기 확인 창을 표시합니다. */
+    fun showDeleteDialog() {
+        if (!_uiState.value.canDelete) return
+
+        _uiState.update { it.copy(isDeleteDialogVisible = true) }
+    }
+
+    /** 처리 중이 아닐 때만 여행 삭제 또는 나가기 확인 창을 닫습니다. */
+    fun dismissDeleteDialog() {
+        if (_uiState.value.isDeleting) return
+
+        _uiState.update { it.copy(isDeleteDialogVisible = false) }
+    }
+
+    /**
+     * 현재 여행을 삭제하거나 여행에서 나갑니다.
+     *
+     * 서버에 여행이 이미 없으면 목적이 달성된 상태이므로 완료로 처리합니다.
+     */
+    fun deleteTravel() {
+        val currentState = _uiState.value
+        if (!currentState.isDeleteDialogVisible || currentState.isDeleting || currentState.isDeleted) return
+
+        val travel = currentState.travel ?: return
+        loadJob?.cancel()
+        _uiState.update { it.copy(isDeleting = true, errorMessage = null) }
+
+        viewModelScope.launch {
+            try {
+                travelRepository.deleteTravel(travel.id)
+                finishDelete(isDeleted = true)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: SessionExpiredException) {
+                finishDelete(isDeleted = false)
+            } catch (exception: Exception) {
+                if (exception is ApiException && exception.statusCode == HTTP_NOT_FOUND) {
+                    finishDelete(isDeleted = true)
+                } else {
+                    finishDelete(isDeleted = false, errorMessage = exception.toTravelDeleteErrorMessage(travel.isLeader))
+                }
+            }
+        }
+    }
+
+    /** 확인 창을 닫고 여행 삭제 또는 나가기 결과를 화면 상태에 반영합니다. */
+    private fun finishDelete(isDeleted: Boolean, errorMessage: String? = null) {
+        _uiState.update {
+            it.copy(
+                isDeleteDialogVisible = false,
+                isDeleting = false,
+                isDeleted = isDeleted,
+                errorMessage = errorMessage,
+            )
         }
     }
 
@@ -142,7 +202,7 @@ class TravelDetailViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             try {
                 val travel = travelRepository.getTravel(travelId)
-                val baseballGame = baseballRepository.getGame(travel.baseballGame.id)
+                val baseballGame = travel.baseballGame.id?.let { gameId -> baseballRepository.getGame(gameId) }
                 val currentSelectedDay = _uiState.value.selectedDay
                 val selectedDay = currentSelectedDay?.takeIf { day ->
                     travel.days.any { travelDay -> travelDay.day == day }
@@ -167,6 +227,18 @@ class TravelDetailViewModel @Inject constructor(
         }
     }
 }
+
+/** 여행 삭제 또는 나가기 예외를 사용자 안내 문구로 변환합니다. */
+private fun Exception.toTravelDeleteErrorMessage(isLeader: Boolean): String =
+    when (this) {
+        is NetworkConnectionException -> "인터넷 연결을 확인한 후 다시 시도해주세요."
+        is NetworkTimeoutException -> "서버 응답이 지연되고 있습니다. 잠시 후 다시 시도해주세요."
+        else -> if (isLeader) {
+            "여행을 삭제하지 못했습니다. 잠시 후 다시 시도해주세요."
+        } else {
+            "여행에서 나가지 못했습니다. 잠시 후 다시 시도해주세요."
+        }
+    }
 
 /**
  * 여행 또는 경기 상세 조회 예외를 사용자 안내 문구로 변환합니다.

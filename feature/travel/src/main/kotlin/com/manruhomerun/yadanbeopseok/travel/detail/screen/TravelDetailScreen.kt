@@ -63,6 +63,7 @@ import com.manruhomerun.yadanbeopseok.model.TravelSpotCategory
 import com.manruhomerun.yadanbeopseok.model.TravelStatus
 import com.manruhomerun.yadanbeopseok.travel.component.TravelScheduleContent
 import com.manruhomerun.yadanbeopseok.travel.detail.viewmodel.TravelDetailUiState
+import com.manruhomerun.yadanbeopseok.travel.util.categoryTextOf
 import com.manruhomerun.yadanbeopseok.travel.util.toDisplayDay
 import com.manruhomerun.yadanbeopseok.travel.util.toTravelDateRangeText
 import com.manruhomerun.yadanbeopseok.travel.util.toTravelDayDateText
@@ -87,6 +88,9 @@ fun TravelDetailScreen(
     onRenameClick: (() -> Unit)? = null,
     onEditScheduleClick: (() -> Unit)? = null,
     onShareImageClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
+    onDeleteDismiss: () -> Unit = {},
+    onDeleteConfirm: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val travel = uiState.travel
@@ -105,7 +109,21 @@ fun TravelDetailScreen(
         YadanTopAppBar(
             title = screenTitle,
             onNavigationClick = onBackClick,
+            trailingContent = if (travel != null && uiState.canDelete && onDeleteClick != null) {
+                { TravelDetailMenu(isLeader = travel.isLeader, onDeleteClick = onDeleteClick) }
+            } else {
+                null
+            },
         )
+
+        if (travel != null && uiState.isDeleteDialogVisible) {
+            TravelDeleteDialog(
+                isLeader = travel.isLeader,
+                isDeleting = uiState.isDeleting,
+                onDismiss = onDeleteDismiss,
+                onConfirm = onDeleteConfirm,
+            )
+        }
 
         val baseballGame = uiState.baseballGame
 
@@ -118,7 +136,7 @@ fun TravelDetailScreen(
                 )
             }
 
-            travel != null && baseballGame != null -> {
+            travel != null && uiState.hasContent -> {
                 TravelDetailContent(
                     travel = travel,
                     baseballGame = baseballGame,
@@ -166,7 +184,7 @@ fun TravelDetailScreen(
 @Composable
 private fun TravelDetailContent(
     travel: Travel,
-    baseballGame: BaseballGame,
+    baseballGame: BaseballGame?,
     dayNumbers: List<Int>,
     selectedDay: Int?,
     selectedTravelDay: TravelDay?,
@@ -262,6 +280,7 @@ private fun TravelDetailContent(
         },
 
         placeItemMode = travel.status.toPlaceItemMode(),
+        categoryText = travel.baseballGame::categoryTextOf,
         onVerifyClick = if (
             travel.status == TravelStatus.ACTIVE &&
             travel.verifiedSpotsCount < STICKER_REQUIRED_VERIFIED_SPOT_COUNT
@@ -625,6 +644,7 @@ private fun TravelDetailStatePreviewContent(
             onRenameClick = null,
             onEditScheduleClick = {},
             onShareImageClick = {},
+            onDeleteClick = {},
         )
     }
 }

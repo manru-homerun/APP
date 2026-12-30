@@ -4,6 +4,7 @@ import com.manruhomerun.yadanbeopseok.network.baseball.dto.BaseballGameResponseD
 import com.manruhomerun.yadanbeopseok.network.baseball.dto.BaseballGameScheduleResponseDto
 import retrofit2.http.GET
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 /**
  * 야단법석 백엔드의 KBO 경기 API를 정의합니다.
@@ -21,12 +22,16 @@ interface BaseballApi {
     suspend fun getGame(@Path("gameId") gameId: String): BaseballGameResponseDto
 
     /**
-     * 특정 구단의 요청일 기준 최대 2주 경기 일정을 조회합니다.
+     * 특정 구단의 기준일 이후 경기 일정을 조회합니다.
      *
      * @param teamId 서버에서 사용하는 구단 ID
+     * @param baselineDate 조회 기준일(yyyy-MM-dd). null이면 서버의 오늘 날짜를 사용합니다.
      */
     @GET("baseball/teams/{teamId}/game-schedule")
-    suspend fun getTeamGameSchedule(@Path("teamId") teamId: Long): BaseballGameScheduleResponseDto
+    suspend fun getTeamGameSchedule(
+        @Path("teamId") teamId: Long,
+        @Query("baselineDate") baselineDate: String? = null,
+    ): BaseballGameScheduleResponseDto
 
     /**
      * 특정 구장의 요청일 기준 최대 2주 경기 일정을 조회합니다.

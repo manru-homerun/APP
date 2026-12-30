@@ -150,7 +150,7 @@ fun LoginScreen(
                         }
                         Spacer(modifier = Modifier.height(26.dp))
                         Text(
-                            text = "응원하는 팀의 경기를 고르면,\n구장 주변 여행 코스를 취향에 맞춰 짜드려요.",
+                            text = "경기장이나 경기를 고르면,\n주변 여행 코스를 취향에 맞춰 짜드려요.",
                             modifier = Modifier.widthIn(max = 290.dp).fillMaxWidth(),
                             style = YadanTypography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 25.sp),
                             color = YadanOnPrimary.copy(alpha = 0.92f),

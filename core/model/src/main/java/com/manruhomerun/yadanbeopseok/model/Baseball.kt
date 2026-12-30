@@ -77,6 +77,37 @@ enum class KboTeam(
 }
 
 /**
+ * 경기 없이 여행을 만들 때 고를 수 있는 KBO 구장입니다.
+ *
+ * @property serverId 서버에서 사용하는 구장 ID
+ * @property displayName 화면에 표시하는 구장 이름
+ * @property region 구장이 있는 여행 지역
+ * @property homeTeams 구장을 홈으로 사용하는 구단 목록
+ */
+enum class KboStadium(
+    val serverId: Long,
+    val displayName: String,
+    val region: Region,
+    val homeTeams: List<KboTeam>,
+) {
+    JAMSIL(2L, "잠실야구장", Region.SEOUL, listOf(KboTeam.LG, KboTeam.DOOSAN)),
+    GOCHEOK(5L, "고척 스카이돔", Region.SEOUL, listOf(KboTeam.KIWOOM)),
+    MUNHAK(7L, "인천 SSG 랜더스필드", Region.INCHEON, listOf(KboTeam.SSG)),
+    SUWON(4L, "수원 KT 위즈 파크", Region.SUWON, listOf(KboTeam.KT)),
+    DAEJEON(3L, "대전 한화생명 볼파크", Region.DAEJEON, listOf(KboTeam.HANWHA)),
+    DAEGU(6L, "대구삼성라이온즈파크", Region.DAEGU, listOf(KboTeam.SAMSUNG)),
+    GWANGJU(1L, "광주-KIA 챔피언스 필드", Region.GWANGJU, listOf(KboTeam.KIA)),
+    SAJIK(8L, "사직야구장", Region.BUSAN, listOf(KboTeam.LOTTE)),
+    CHANGWON(9L, "창원 NC 파크", Region.CHANGWON, listOf(KboTeam.NC));
+
+    companion object {
+        /** 서버 구장 ID와 일치하는 구장을 반환합니다. */
+        fun findByServerId(serverId: Long): KboStadium? =
+            entries.firstOrNull { stadium -> stadium.serverId == serverId }
+    }
+}
+
+/**
  * 경기 일정에서 사용하는 구장 요약 모델입니다.
  */
 data class BaseballStadiumSummary(

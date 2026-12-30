@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -48,6 +49,9 @@ enum class YadanGameMatchupStyle {
      */
     DEFAULT,
 
+    /** 여행 만들기의 경기 고르기 카드에서 사용하는 큰 스타일입니다. */
+    LARGE,
+
     /**
      * 어두운 배경이나 그라데이션 위에서 사용합니다.
      *
@@ -80,19 +84,20 @@ fun YadanGameMatchup(
     val matchupSpacing =
         when (style) {
             YadanGameMatchupStyle.DEFAULT -> 10.dp
+            YadanGameMatchupStyle.LARGE -> 6.dp
             YadanGameMatchupStyle.ON_DARK -> 9.dp
         }
 
     val versusColor =
         when (style) {
-            YadanGameMatchupStyle.DEFAULT -> YadanTextMuted
+            YadanGameMatchupStyle.DEFAULT, YadanGameMatchupStyle.LARGE -> YadanTextMuted
             YadanGameMatchupStyle.ON_DARK ->
                 YadanOnPrimary.copy(alpha = 0.72f)
         }
 
     val versusTextStyle =
         when (style) {
-            YadanGameMatchupStyle.DEFAULT ->
+            YadanGameMatchupStyle.DEFAULT, YadanGameMatchupStyle.LARGE ->
                 YadanTypography.labelSmall.copy(
                     fontWeight = FontWeight.ExtraBold,
                     fontStyle = FontStyle.Italic,
@@ -160,13 +165,13 @@ private fun YadanMatchupTeam(
 ) {
     val teamContentSpacing =
         when (style) {
-            YadanGameMatchupStyle.DEFAULT -> 8.dp
+            YadanGameMatchupStyle.DEFAULT, YadanGameMatchupStyle.LARGE -> 8.dp
             YadanGameMatchupStyle.ON_DARK -> 6.dp
         }
 
     val teamNameColor =
         when (style) {
-            YadanGameMatchupStyle.DEFAULT -> team.teamColor
+            YadanGameMatchupStyle.DEFAULT, YadanGameMatchupStyle.LARGE -> team.teamColor
             YadanGameMatchupStyle.ON_DARK -> YadanOnPrimary
         }
 
@@ -174,6 +179,11 @@ private fun YadanMatchupTeam(
         when (style) {
             YadanGameMatchupStyle.DEFAULT ->
                 YadanTypography.bodyMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                )
+
+            YadanGameMatchupStyle.LARGE ->
+                YadanTypography.titleMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
                 )
 
@@ -193,18 +203,24 @@ private fun YadanMatchupTeam(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             /*
-             * HTML의 작은 구단 로고 크기인 28px에 대응합니다.
+             * 사용하는 카드 크기에 맞춰 로고 크기를 구분합니다.
              * 옆의 구단명이 같은 정보를 전달하므로 설명은 생략합니다.
              */
             YadanTeamLogo(
                 team = team,
                 contentDescription = null,
-                size = 28.dp,
+                size = when (style) {
+                    YadanGameMatchupStyle.DEFAULT -> 28.dp
+                    YadanGameMatchupStyle.LARGE -> 40.dp
+                    YadanGameMatchupStyle.ON_DARK -> 32.dp
+                },
             )
 
-            Row(
+            // 좁은 화면이나 큰 글꼴에서는 홈 표시를 구단명 아래로 내립니다.
+            FlowRow(
+                modifier = Modifier.weight(1f, fill = false),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = team.displayName,

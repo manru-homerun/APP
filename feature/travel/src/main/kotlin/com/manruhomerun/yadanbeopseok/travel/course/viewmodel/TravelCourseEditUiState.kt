@@ -18,7 +18,7 @@ const val MAX_TRAVEL_PLACE_COUNT_PER_DAY = 6
  * @property startDate 여행 시작일
  * @property endDate 여행 종료일
  * @property companionCount 여행에 참여하는 동행자 수
- * @property baseballGame 화면에 표시할 야구 경기 상세 정보
+ * @property baseballGame 화면에 표시할 야구 경기 상세 정보. 경기 없는 여행이면 null
  * @property course 현재 편집 중인 여행 코스
  * @property isLoading 기존 여행과 경기 정보를 불러오는 중인지 여부
  * @property isAligning 여행 코스를 재정렬하는 중인지 여부
@@ -58,8 +58,8 @@ data class TravelCourseEditUiState(
     val hasContent: Boolean
         get() = startDate != null &&
             endDate != null &&
-            baseballGame != null &&
-            course != null
+            course != null &&
+            (baseballGame != null || course.baseballGame.stadium != null)
 
     /** 장소가 하루 최대 개수를 초과한 일차가 있는지 나타냅니다. */
     val hasExceededDailyPlaceLimit: Boolean

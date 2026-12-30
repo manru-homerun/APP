@@ -107,7 +107,7 @@ fun HomeScreen(
     currentDate: LocalDate,
     onNotificationClick: () -> Unit,
     onTravelClick: (String) -> Unit,
-    onGameScheduleClick: () -> Unit,
+    onCreateTravelClick: () -> Unit,
     onRegionSelected: (Region) -> Unit,
     onCategorySelected: (TravelSpotFilterCategory?) -> Unit,
     onRefreshClick: () -> Unit,
@@ -180,7 +180,7 @@ fun HomeScreen(
                         onRetryClick = onTravelRetryClick,
                         retryEnabled = isTravelRetryEnabled,
                         onTravelClick = onTravelClick,
-                        onGameScheduleClick = onGameScheduleClick,
+                        onCreateTravelClick = onCreateTravelClick,
                         initialPage = initialTravelPage,
                     )
                 }
@@ -313,7 +313,7 @@ private fun HomeTravelContent(
     onRetryClick: () -> Unit,
     retryEnabled: Boolean,
     onTravelClick: (String) -> Unit,
-    onGameScheduleClick: () -> Unit,
+    onCreateTravelClick: () -> Unit,
     initialPage: Int,
 ) {
     SubcomposeLayout(modifier = Modifier.fillMaxWidth()) { constraints ->
@@ -323,7 +323,7 @@ private fun HomeTravelContent(
             YadanTravelCardDefaults.HeightReference(travels, currentDate)
         }.single().measure(sizingConstraints).height
         val emptyHeight = subcompose("empty-height") {
-            HomeEmptyTravelCardContent(onGameScheduleClick = {}, enabled = false)
+            HomeEmptyTravelCardContent(onCreateTravelClick = {}, enabled = false)
         }.single().measure(sizingConstraints).height
         val cardHeight = maxOf(YadanTravelCardDefaults.Height.roundToPx(), travelHeight, emptyHeight).toDp()
         // 표시 후 높이를 갱신하지 않고, 첫 측정에서 모든 카드의 공통 높이를 결정합니다.
@@ -337,7 +337,7 @@ private fun HomeTravelContent(
                 onRetryClick = onRetryClick,
                 retryEnabled = retryEnabled,
                 onTravelClick = onTravelClick,
-                onGameScheduleClick = onGameScheduleClick,
+                onCreateTravelClick = onCreateTravelClick,
                 initialPage = initialPage,
                 cardHeight = cardHeight,
             )
@@ -360,7 +360,7 @@ private fun HomeTravelCards(
     onRetryClick: () -> Unit,
     retryEnabled: Boolean,
     onTravelClick: (String) -> Unit,
-    onGameScheduleClick: () -> Unit,
+    onCreateTravelClick: () -> Unit,
     initialPage: Int,
     cardHeight: Dp,
 ) {
@@ -404,7 +404,7 @@ private fun HomeTravelCards(
 
         else -> {
             HomeEmptyTravelCard(
-                onGameScheduleClick = onGameScheduleClick,
+                onCreateTravelClick = onCreateTravelClick,
                 cardHeight = cardHeight,
                 modifier = Modifier.padding(horizontal = HOME_TRAVEL_HORIZONTAL_PADDING, vertical = HOME_TRAVEL_VERTICAL_PADDING),
             )
@@ -466,14 +466,14 @@ private fun HomeTravelPager(
 }
 
 /**
- * 등록된 여행이 없을 때 경기 일정 화면 진입을 안내합니다.
+ * 등록된 여행이 없을 때 여행 만들기를 안내합니다.
  *
  * 점선 테두리는 공통 카드에 없는 홈 화면 전용 표현이므로
  * 기존 색상과 모서리 토큰만 재사용해 구성합니다.
  */
 @Composable
 private fun HomeEmptyTravelCard(
-    onGameScheduleClick: () -> Unit,
+    onCreateTravelClick: () -> Unit,
     cardHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
@@ -523,13 +523,13 @@ private fun HomeEmptyTravelCard(
             )
         }
 
-        HomeEmptyTravelCardContent(onGameScheduleClick = onGameScheduleClick)
+        HomeEmptyTravelCardContent(onCreateTravelClick = onCreateTravelClick)
     }
 }
 
 /** 빈 카드의 표시와 높이 측정에서 같은 본문을 사용합니다. */
 @Composable
-private fun HomeEmptyTravelCardContent(onGameScheduleClick: () -> Unit, enabled: Boolean = true) {
+private fun HomeEmptyTravelCardContent(onCreateTravelClick: () -> Unit, enabled: Boolean = true) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -570,7 +570,7 @@ private fun HomeEmptyTravelCardContent(onGameScheduleClick: () -> Unit, enabled:
         Spacer(modifier = Modifier.height(5.dp))
 
         Text(
-            text = "응원 팀 경기를 고르면 구장 주변 코스를 짜드려요",
+            text = "경기장이나 경기를 고르면 주변 코스를 짜드려요",
             style = YadanTypography.bodySmall,
             color = YadanTextMuted,
             textAlign = TextAlign.Center,
@@ -579,8 +579,8 @@ private fun HomeEmptyTravelCardContent(onGameScheduleClick: () -> Unit, enabled:
         Spacer(modifier = Modifier.height(14.dp))
 
         YadanButton(
-            text = "경기 일정에서 시작",
-            onClick = onGameScheduleClick,
+            text = "여행 만들기",
+            onClick = onCreateTravelClick,
             enabled = enabled,
             modifier = Modifier
                 .widthIn(max = 280.dp)
@@ -1010,7 +1010,7 @@ private fun HomeScreenPreviewContent(uiState: HomeUiState, initialTravelPage: In
                 currentDate = LocalDate(2026, 5, 20),
                 onNotificationClick = {},
                 onTravelClick = {},
-                onGameScheduleClick = {},
+                onCreateTravelClick = {},
                 onRegionSelected = {},
                 onCategorySelected = {},
                 onRefreshClick = {},

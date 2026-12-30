@@ -92,6 +92,7 @@ internal fun TravelScheduleContent(
     placeItemMode: YadanTravelPlaceItemMode = YadanTravelPlaceItemMode.VIEW,
     onPlaceClick: ((TravelPlace) -> Unit)? = null,
     supportingText: (TravelPlace) -> String? = { null },
+    categoryText: (TravelPlace) -> String = { place -> place.spot.category.displayName },
     isPlaceFixed: (TravelPlace) -> Boolean = { place ->
         place.spot.category == TravelSpotCategory.STADIUM
     },
@@ -331,6 +332,7 @@ internal fun TravelScheduleContent(
                         onPlaceClick = onPlaceClick,
                         mode = placeItemMode,
                         supportingText = supportingText,
+                        categoryText = categoryText,
                         isPlaceFixed = isPlaceFixed,
                         onVerifyClick = onVerifyClick,
                         onRemoveClick = onRemoveClick?.let { callback ->

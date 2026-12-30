@@ -32,7 +32,7 @@ data class TravelSpotSuggestionRequestDto(
  *
  * @property startDate 여행 시작일(yyyy-MM-dd)
  * @property endDate 여행 종료일(yyyy-MM-dd)
- * @property baseballGameId 선택한 야구 경기 ID
+ * @property baseballGameId 선택한 야구 경기 ID. 경기장을 선택했다면 그 구장의 지난 경기 ID
  * @property regionCode 여행 지역의 5자리 법정동 코드
  * @property friends 동행하는 사용자의 UUID 목록
  * @property companionConditions AI 코스 생성에 반영할 동행 조건 목록
@@ -101,10 +101,10 @@ data class TravelCourseAlignRequestDto(
  * 저장된 여행의 이름, 경기 위치와 일차별 관광지 일정을 수정하는 요청 DTO입니다.
  *
  * 기존 여행의 경기와 날짜는 변경하지 않습니다. 서버는 [baseballGameAfterIdx]를
- * 기존 경기 일차 안에서의 0부터 시작하는 삽입 위치로 사용합니다.
+ * 경기 또는 구장 바로 앞에 있는 관광지의 번호로 사용합니다.
  *
  * @property name 수정할 여행 이름
- * @property baseballGameAfterIdx 경기 일차 안에서 야구 경기가 삽입될 위치
+ * @property baseballGameAfterIdx 경기 직전 관광지의 번호(0부터 시작). 앞에 관광지가 없으면 -1
  * @property schedule 수정할 일차별 관광지 일정
  */
 @Serializable

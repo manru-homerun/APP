@@ -78,6 +78,7 @@ fun YadanTravelDaySection(
     modifier: Modifier = Modifier,
     mode: YadanTravelPlaceItemMode = YadanTravelPlaceItemMode.VIEW,
     supportingText: (TravelPlace) -> String? = { null },
+    categoryText: (TravelPlace) -> String = { place -> place.spot.category.displayName },
     isPlaceFixed: (TravelPlace) -> Boolean = { place ->
         place.spot.category == TravelSpotCategory.STADIUM
     },
@@ -142,6 +143,7 @@ fun YadanTravelDaySection(
                     mode = mode,
                     displayOrder = displayOrder,
                     supportingText = supportingText(place),
+                    categoryText = categoryText(place),
                     isFixed = isPlaceFixed(place),
                     onVerifyClick = onVerifyClick?.let { callback ->
                         { callback(place) }
